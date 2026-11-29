@@ -174,6 +174,8 @@ LOAD_EXPORT_SETTINGS_CASES = [
     pytest.param(
         "formats:\n  pdf: pdf\n", {"formats": {"pdf": "pdf"}}, id="reads-yaml"
     ),
+    pytest.param("", {}, id="empty-file"),
+    pytest.param("# only a comment\n", {}, id="comments-only"),
 ]
 
 
@@ -183,6 +185,20 @@ def test_load_export_settings(text, expected, tmp_path):
     if text is not None:
         p.write_text(text, encoding="utf-8")
     assert bm.load_export_settings(p) == expected
+
+
+# Each row: the settings loaded and the export defaults taken from them
+EXPORT_DEFAULTS_CASES = [
+    pytest.param({}, {}, id="key-absent"),
+    pytest.param({"export_defaults": {"lang": "de"}}, {"lang": "de"}, id="mapping"),
+    # "export_defaults:" with every entry commented out parses to None
+    pytest.param({"export_defaults": None}, {}, id="all-entries-commented-out"),
+]
+
+
+@pytest.mark.parametrize("settings, expected", EXPORT_DEFAULTS_CASES)
+def test_get_export_defaults(settings, expected):
+    assert bm.get_export_defaults(settings) == expected
 
 
 # Each row: the settings, the book type and the section order resolved

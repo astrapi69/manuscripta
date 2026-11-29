@@ -296,13 +296,24 @@ def load_export_settings(path=None):
     """
     Load export configuration from a YAML file.
 
-    Returns the parsed dict, or {} if the file does not exist.
+    Returns the parsed dict, or {} if the file does not exist, is empty or
+    holds only comments.
     """
     settings_path = Path(path) if path else EXPORT_SETTINGS_FILE
     if not settings_path.exists():
         return {}
     with settings_path.open("r", encoding="utf-8") as f:
-        return yaml.safe_load(f)
+        return yaml.safe_load(f) or {}
+
+
+def get_export_defaults(settings):
+    """
+    Return the ``export_defaults`` mapping of loaded settings.
+
+    Returns {} if the key is absent or null: ``export_defaults:`` with every
+    entry below it commented out parses to None.
+    """
+    return settings.get("export_defaults") or {}
 
 
 def get_section_order_from_settings(settings, book_type_value):
@@ -954,7 +965,7 @@ def _run_pipeline(
     # Load export settings (already loaded at module level, but re-read for
     # CLI-overridable defaults that live under an "export_defaults" key)
     settings = load_export_settings(EXPORT_SETTINGS_FILE)
-    config = settings.get("export_defaults", {})
+    config = get_export_defaults(settings)
 
     # Log --copy-epub-to early so user sees it was recognized
     copy_epub_to = args.copy_epub_to or config.get("copy_epub_to", None)
