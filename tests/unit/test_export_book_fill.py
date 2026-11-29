@@ -174,8 +174,8 @@ LOAD_EXPORT_SETTINGS_CASES = [
     pytest.param(
         "formats:\n  pdf: pdf\n", {"formats": {"pdf": "pdf"}}, id="reads-yaml"
     ),
-    pytest.param("", None, id="empty-file"),
-    pytest.param("# only a comment\n", None, id="comments-only"),
+    pytest.param("", {}, id="empty-file"),
+    pytest.param("# only a comment\n", {}, id="comments-only"),
 ]
 
 
@@ -192,7 +192,7 @@ EXPORT_DEFAULTS_CASES = [
     pytest.param({}, {}, id="key-absent"),
     pytest.param({"export_defaults": {"lang": "de"}}, {"lang": "de"}, id="mapping"),
     # "export_defaults:" with every entry commented out parses to None
-    pytest.param({"export_defaults": None}, None, id="all-entries-commented-out"),
+    pytest.param({"export_defaults": None}, {}, id="all-entries-commented-out"),
 ]
 
 
