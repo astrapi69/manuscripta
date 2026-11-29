@@ -305,6 +305,15 @@ def load_export_settings(path=None):
         return yaml.safe_load(f)
 
 
+def get_export_defaults(settings):
+    """
+    Return the ``export_defaults`` mapping of loaded settings.
+
+    Returns {} if the key is absent.
+    """
+    return settings.get("export_defaults", {})
+
+
 def get_section_order_from_settings(settings, book_type_value):
     """
     Resolve the section order for a given book type from loaded settings.
@@ -954,7 +963,7 @@ def _run_pipeline(
     # Load export settings (already loaded at module level, but re-read for
     # CLI-overridable defaults that live under an "export_defaults" key)
     settings = load_export_settings(EXPORT_SETTINGS_FILE)
-    config = settings.get("export_defaults", {})
+    config = get_export_defaults(settings)
 
     # Log --copy-epub-to early so user sees it was recognized
     copy_epub_to = args.copy_epub_to or config.get("copy_epub_to", None)
