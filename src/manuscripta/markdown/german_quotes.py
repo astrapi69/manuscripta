@@ -198,6 +198,10 @@ _FOLLOWS_COLON = "*_]"
 _NO_SPACE_BEFORE_COLON = "]-"
 # HTML entities such as &nbsp; end in a ; that is no punctuation
 _HTML_ENTITY_RE = re.compile(r"&#?[0-9A-Za-z]+;")
+# An HTML tag, which may wrap its attributes over several lines of a block,
+# and a quoted attribute value inside it, which may wrap as well (#43)
+_HTML_TAG_RE = re.compile(r"<[A-Za-z][\w:-]*(?:\s[^<>]*)?>")
+_TAG_ATTRIBUTE_RE = re.compile(r"""[\w:-]+\s*=\s*(?:"[^"]*"|'[^']*')""")
 
 # Lines that open a block of their own (after stripping leading whitespace):
 # headings, list items (bullet or numbered) and table rows. Quotes are
@@ -270,7 +274,9 @@ def mask_protected_regions(line: str) -> list[tuple[int, int]]:
     inline code spans and HTML attribute values.
 
     ``line`` may be a whole block with embedded line breaks; a protected
-    region never spans a line break.
+    region never spans a line break, except an attribute value inside an
+    HTML tag: a descriptive alt text is often longer than the wrap width,
+    so the tag and the value run over several lines (#43).
     """
     protected = []
 
@@ -283,6 +289,13 @@ def mask_protected_regions(line: str) -> list[tuple[int, int]]:
         protected.append((m.start(), m.end()))
     for m in re.finditer(r"(?:[\w-]+)[ \t]*=[ \t]*'[^'\n]*'", line):
         protected.append((m.start(), m.end()))
+
+    # Attribute values inside an HTML tag, also across line breaks
+    for tag in _HTML_TAG_RE.finditer(line):
+        for m in _TAG_ATTRIBUTE_RE.finditer(tag.group(0)):
+            span = (tag.start() + m.start(), tag.start() + m.end())
+            if span not in protected:
+                protected.append(span)
 
     return protected
 
