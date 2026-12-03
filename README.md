@@ -201,6 +201,14 @@ The page, the margins and the rest come from manuscripta's print stylesheet
 exists, `--css` names others. A body font for the print goes there, since fonts the build machine
 lacks cannot be embedded.
 
+This route needs none of the print-only sources of the LaTeX print build:
+
+- **No `-print.md` twins for links**: every link whose text is not its URL gets the URL as a
+  footnote, so the sections stay the same for e-book and print.
+- **No hand-maintained `toc-print.md`**: the table of contents is generated from the chapter
+  headings with the real page numbers of the PDF; `toc-print.md` can stay empty for a book whose
+  section order names it.
+
 ### Audiobook
 
 | Command                 | Description            |
