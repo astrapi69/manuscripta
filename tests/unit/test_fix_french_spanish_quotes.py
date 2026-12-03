@@ -343,7 +343,8 @@ PROCESS_CASES = [
     pytest.param(
         SPANISH,
         f'"Dijo {EN_OPEN_DOUBLE}no{EN_CLOSE_DOUBLE}."',
-        es(f"Dijo {EN_OPEN_DOUBLE}no{EN_CLOSE_DOUBLE}."),
+        # the sentence period goes after » (RAE, #47)
+        es(f"Dijo {EN_OPEN_DOUBLE}no{EN_CLOSE_DOUBLE}") + ".",
         {"straight_double": 1, "english_double": 0},
         [],
         id="spanish-english-double-quotes-stay-as-second-level",
@@ -544,7 +545,8 @@ ENGLISH_PAIR_CASES = [
     pytest.param(
         SPANISH,
         f'"Dijo {en("no")}."',
-        es(f"Dijo {en('no')}."),
+        # the sentence period goes after » (RAE, #47)
+        es(f"Dijo {en('no')}") + ".",
         {"english_double": 0, "straight_double": 1},
         id="pair-inside-a-straight-pair-stays",
     ),

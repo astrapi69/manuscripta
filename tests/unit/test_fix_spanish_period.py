@@ -23,7 +23,7 @@ PERIOD_CASES = [
     pytest.param("«Voy a tomarme tiempo.»", "«Voy a tomarme tiempo».", 1, id="typo"),
     pytest.param(
         "> _«El tiempo nunca se puede recuperar.»_",
-        "> _«El tiempo nunca se puede recuperar»._",
+        "> _«El tiempo nunca se puede recuperar»_.",
         1,
         id="closing-emphasis-stays-before-the-period",
     ),
