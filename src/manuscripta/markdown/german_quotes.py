@@ -64,7 +64,7 @@ import re
 import shutil
 import subprocess
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 
@@ -125,6 +125,10 @@ class QuoteStyle:
     guillemet_space: str | None = None
     # The space before ; : ! ? in French. None leaves that spacing alone.
     punctuation_space: str | None = None
+    # Put a sentence period after the closing guillemet: «Voy a tomarme
+    # tiempo». in Spanish (RAE, Ortografía 2010, 3.4.8). German and English
+    # keep it inside.
+    period_after_close: bool = False
 
 
 GERMAN = QuoteStyle(
@@ -168,6 +172,7 @@ SPANISH = QuoteStyle(
     convert_english_typographic=True,
     convert_straight_single=True,
     guillemet_space="",
+    period_after_close=True,
 )
 
 # Besides whitespace and the start of a block, the characters after which
@@ -246,6 +251,13 @@ def parse_args(style: QuoteStyle = GERMAN):
         action="store_false",
         help="Never write <file>.bak.",
     )
+    if style.period_after_close:
+        parser.add_argument(
+            "--period-inside",
+            action="store_true",
+            help="Leave a sentence period inside the closing » (a house style); "
+            "by default it goes after it, as the RAE writes.",
+        )
     return parser.parse_args()
 
 
@@ -752,6 +764,40 @@ def space_punctuation(
     return _PUNCTUATION_SPACING_RE.sub(respace, line)
 
 
+# A period directly before a closing guillemet, maybe followed by closing
+# emphasis (_, *, **), where the quotation ends the sentence: the block
+# ends, a line break follows, or after whitespace no lower-case letter.
+_PERIOD_BEFORE_CLOSE_RE = re.compile(
+    r"(?<![.…])\.(»)(\*\*|\*|_)?(?=\Z|\n|\s+(?![a-záéíóúüñ]))"
+)
+
+
+def move_period_after_guillemet(
+    line: str, protected: list[tuple[int, int]], stats: dict
+) -> str:
+    """
+    Put a sentence period that stands before a closing » after it, behind
+    any closing emphasis marker: «Voy a tomarme tiempo.» becomes «Voy a
+    tomarme tiempo». (RAE, Ortografía 2010, 3.4.8).
+
+    ? and ! stay inside, so does the period of an ellipsis (...» or …»).
+    Only a » that closes a pair in the block moves its period, and only
+    where the quotation ends the sentence; in «basta.» y se fue the
+    sentence goes on and the text is left alone. Protected regions (inline
+    code, HTML attributes) are never touched. ``stats["period_after_guillemet"]``
+    counts the moved periods.
+    """
+    paired = find_paired_guillemets(line, protected)
+
+    def move(m: re.Match) -> str:
+        if m.start(1) not in paired or is_protected(m.start(), protected):
+            return m.group(0)
+        stats["period_after_guillemet"] += 1
+        return m.group(1) + (m.group(2) or "") + "."
+
+    return _PERIOD_BEFORE_CLOSE_RE.sub(move, line)
+
+
 def process_block(
     text: str,
     first_line_num: int,
@@ -805,6 +851,12 @@ def process_block(
 
         # 6. Space before ; : ! ? (it can change the length)
         text = space_punctuation(text, protected, stats, style)
+
+    if style.period_after_close:
+        protected = mask_protected_regions(text)
+
+        # 7. Sentence period after the closing guillemet (Spanish)
+        text = move_period_after_guillemet(text, protected, stats)
 
     return text
 
@@ -947,6 +999,7 @@ def make_stats() -> dict:
         "straight_single": 0,
         "guillemet_space": 0,
         "punctuation_space": 0,
+        "period_after_guillemet": 0,
         "lines_changed": 0,
         "warnings": 0,
     }
@@ -983,6 +1036,7 @@ def count_replacements(stats: dict) -> int:
         + stats["straight_single"]
         + stats["guillemet_space"]
         + stats["punctuation_space"]
+        + stats["period_after_guillemet"]
     )
 
 
@@ -1014,6 +1068,10 @@ def print_stats(stats: dict, style: QuoteStyle = GERMAN):
     if style.punctuation_space is not None:
         rows.append(
             ("Space before ; : ! ?:", f"{stats['punctuation_space']} correction(s)")
+        )
+    if style.period_after_close:
+        rows.append(
+            ("Period after »:", f"{stats['period_after_guillemet']} correction(s)")
         )
     rows.append(("Lines changed:", stats["lines_changed"]))
     rows.append(("Warnings (asymmetric):", stats["warnings"]))
@@ -1099,6 +1157,8 @@ def process_single_file(
 def main(style: QuoteStyle = GERMAN):
     """Command line entry point of fix-german-quotes."""
     args = parse_args(style)
+    if getattr(args, "period_inside", False):
+        style = replace(style, period_after_close=False)
     input_path: Path = args.input
 
     if not input_path.exists():
