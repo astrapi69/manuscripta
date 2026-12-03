@@ -2,9 +2,24 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [0.12.0] - 2026-12-03
+
+### Added
+- **`manuscripta-print-pdf`**: sets the print interior of a paperback or hardcover from the
+  book's EPUB, so that print looks like the e-book. WeasyPrint renders the EPUB's pages with its
+  own stylesheet on 6 x 9 in KDP pages, with mirrored margins and page numbers, a table of
+  contents with page numbers and URLs as footnotes; tables with column widths keep them, and the
+  PDF has no link annotations and no bookmarks, so KDP finds no "non-printable marks". The book's
+  `config/print.css` (or `--css`) goes on top of manuscripta's print stylesheet (#52).
+- **`manuscripta-check-margins`**: lists the pages of a print PDF with ink near the paper edge
+  (`pdftoppm`) and exits 1 if there are any (#52).
+- **Extra `print`**: `pip install "manuscripta[print]"` brings WeasyPrint; the print PDF also
+  needs Pango on the system, the margin check poppler-utils (#52).
 
 ### Changed
+- **Pillow 13 is allowed** (`>=12.0,<14`): Pillow 13.0.0 is the only release with the fixes for
+  the advisories reported against Pillow 12, and a project that depends on manuscripta can now
+  resolve it (#48).
 - **Nightly mutation testing** fails the workflow when a module sits below its threshold, after
   writing the audit and opening the issue (ADR-0002 amendment); pull requests still do not run
   it. The default threshold is 85 % (was 75 %) and `text_chunking` moves from 80 % to 85 %; no
@@ -21,6 +36,16 @@ All notable changes to this project will be documented in this file.
   links and definition lines, the `toc.md` default and help presence; 40 equivalents annotated;
   one specification gap, the destination/title separator, documented). The scope is twenty-one
   modules, about 5700 mutants.
+
+### Fixed
+- **Export settings**: a null `export_defaults` or an empty `export-settings.yaml` reads as no
+  defaults instead of stopping the export with an `AttributeError` (#50).
+- **`fix-german-quotes`** and the other quote tools leave the straight quotes of an HTML attribute
+  alone also when its value wraps over several lines, such as a long alt text; they had turned
+  `alt="…"` into `alt=„…“` (#43).
+- **`fix-spanish-quotes`** puts the sentence period after the closing guillemet, «Voy a tomarme
+  tiempo»., as the RAE writes, where the quotation ends the sentence; `?` and `!` stay inside, and
+  `--period-inside` keeps a house style with the period inside (#47).
 
 ## [0.11.1] - 2026-10-16
 
