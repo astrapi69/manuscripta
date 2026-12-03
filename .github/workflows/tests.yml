@@ -46,16 +46,21 @@ jobs:
           pipx install poetry || python -m pip install --user poetry
 
       - name: Install dependencies
+        # The extra "print" brings WeasyPrint for manuscripta-print-pdf.
         run: |
-          poetry install --with test --no-interaction
+          poetry install --with test --extras print --no-interaction
 
       - name: Install Pandoc
         # The integration layer runs real pandoc. The e2e layer also needs
         # xelatex and skips itself when that is missing (tests/conftest.py),
         # so the figure here is a little below a local run with LaTeX.
+        # The print PDF needs Pango (WeasyPrint docs, first_steps.rst for
+        # Ubuntu) and the margin check pdftoppm from poppler-utils.
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends pandoc
+          sudo apt-get install -y --no-install-recommends pandoc \
+            libpango-1.0-0 libharfbuzz0b libpangoft2-1.0-0 libharfbuzz-subset0 \
+            poppler-utils
 
       - name: Run the test suite with coverage
         run: |

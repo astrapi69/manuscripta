@@ -176,6 +176,31 @@ Every export command forwards its options to the underlying `full-export` or `pr
 and prints the usage of both with `--help`. An unknown option aborts with exit status 2 before
 anything is exported, so a misspelled flag never starts a build with the defaults.
 
+### Print interior from the EPUB
+
+The interior of a paperback or a hardcover can be the e-book on paper: the EPUB's pages and its
+own stylesheet, rendered by [WeasyPrint](https://weasyprint.org). It needs the extra `print` and
+Pango on the system (on Ubuntu `libpango-1.0-0 libharfbuzz0b libpangoft2-1.0-0
+libharfbuzz-subset0`); the margin check needs `pdftoppm` from poppler-utils.
+
+```bash
+pip install "manuscripta[print]"
+
+export-epub
+manuscripta-print-pdf output/my-book_ebook.epub        # writes output/my-book_paperback.pdf
+manuscripta-check-margins output/my-book_paperback.pdf
+```
+
+| Command                     | Description                                                          |
+|-----------------------------|----------------------------------------------------------------------|
+| `manuscripta-print-pdf`     | Print PDF from the EPUB: 6 x 9 in for KDP, table of contents with page numbers, URLs as footnotes, no link annotations |
+| `manuscripta-check-margins` | Lists the pages of a PDF with ink near the paper edge; exit status 1 if there are any |
+
+The page, the margins and the rest come from manuscripta's print stylesheet
+(`src/manuscripta/data/print.css`). A book adds its own on top: `config/print.css` is used when it
+exists, `--css` names others. A body font for the print goes there, since fonts the build machine
+lacks cannot be embedded.
+
 ### Audiobook
 
 | Command                 | Description            |

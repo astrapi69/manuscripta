@@ -128,6 +128,10 @@ print-version-build = "manuscripta.export.print_version:main"
 strip-links = "manuscripta.markdown.strip_links:main"
 normalize-toc = "manuscripta.markdown.normalize_toc:main"
 
+# --- Print interior from the EPUB (extra "print") ---
+manuscripta-print-pdf = "manuscripta.export.print_pdf:main"
+manuscripta-check-margins = "manuscripta.export.check_margins:main"
+
 [[tool.poetry.packages]]
 include = "manuscripta"
 from = "src"
@@ -147,6 +151,11 @@ edge-tts = "^7.2.7"
 ebooklib = "^0.20"
 beautifulsoup4 = "^4.14.3"
 tenacity = "^9.0"
+# The print PDF (manuscripta-print-pdf); needs Pango on the system.
+weasyprint = { version = ">=70.0,<71", optional = true }
+
+[tool.poetry.extras]
+print = ["weasyprint"]
 
 [tool.poetry.group.elevenlabs]
 optional = true
