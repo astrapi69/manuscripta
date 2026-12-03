@@ -382,15 +382,22 @@ make ci
 
 ### Publishing
 
-```bash
-# Test release
-make publish-test
+Releases are built and published by the `publish` workflow through
+[Trusted Publishing](https://docs.pypi.org/trusted-publishers/): no PyPI token is stored, and
+exactly the files built once in the workflow are uploaded, with their checksums checked.
 
-# Production release
-make publish
+```bash
+# Dry run on TestPyPI: run the workflow by hand (Actions > publish > Run workflow)
+gh workflow run publish.yml
+
+# Release: tag the merged release commit; the tag must name the version in pyproject.toml
+git tag -a vX.Y.Z -m "vX.Y.Z" && git push origin vX.Y.Z
 ```
 
-Both targets run the full CI pipeline (lint, format-check, tests) before building and publishing.
+The publishers are registered once on pypi.org and test.pypi.org (project manuscripta,
+Publishing): owner `astrapi69`, repository `manuscripta`, workflow `publish.yml`,
+environment `pypi` and `testpypi`. `make publish` and `make publish-test` still upload from a
+local build with a stored token, as a fallback.
 
 ## Companion Tools
 
