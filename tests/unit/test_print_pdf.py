@@ -14,6 +14,7 @@ from manuscripta.export.print_pdf import (
     read_spine,
     rewrite_body,
     toc_title,
+    with_print_stylesheets,
 )
 
 CONTAINER = """<?xml version="1.0"?>
@@ -219,6 +220,37 @@ def test_default_stylesheet_sets_the_kdp_page():
     assert "size: 6in 9in" in css
     assert "float: footnote" in css
     assert "target-counter" in css
+
+
+def test_print_stylesheets_come_after_the_epub_stylesheet(tmp_path):
+    page = assemble(make_epub(tmp_path / "book")).html
+    book_css = tmp_path / "config" / "print.css"
+    book_css.parent.mkdir()
+    book_css.write_text("body { font-family: Gelasio; }", encoding="utf-8")
+
+    printed = with_print_stylesheets(page, [book_css])
+
+    head = printed[: printed.index("</head>")]
+    epub_css = head.index("stylesheet1.css")
+    own = head.index("<style>")
+    book = head.index(f'<link rel="stylesheet" href="{book_css.resolve().as_uri()}" />')
+    assert epub_css < own < book
+    assert "size: 6in 9in" in head[own:book]
+    assert printed.count("<style>") == 1
+
+
+def test_print_stylesheets_stop_at_a_missing_stylesheet(tmp_path):
+    with pytest.raises(SystemExit, match="no stylesheet at"):
+        with_print_stylesheets("<head></head>", [tmp_path / "print.css"])
+
+
+def test_print_stylesheets_stop_at_a_stylesheet_without_css_suffix(tmp_path):
+    # WeasyPrint takes a linked file:// stylesheet only as text/css, which
+    # urllib derives from the suffix; any other would be read as empty.
+    sheet = tmp_path / "print.txt"
+    sheet.write_text("p {}", encoding="utf-8")
+    with pytest.raises(SystemExit, match=r"suffix \.css"):
+        with_print_stylesheets("<head></head>", [sheet])
 
 
 def test_render_without_weasyprint_names_the_extra(tmp_path, monkeypatch):

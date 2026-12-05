@@ -198,8 +198,10 @@ manuscripta-check-margins output/my-book_paperback.pdf
 
 The page, the margins and the rest come from manuscripta's print stylesheet
 (`src/manuscripta/data/print.css`). A book adds its own on top: `config/print.css` is used when it
-exists, `--css` names others. A body font for the print goes there, since fonts the build machine
-lacks cannot be embedded.
+exists, `--css` names others (each a `.css` file). A body font for the print goes there, since fonts
+the build machine lacks cannot be embedded. Both print stylesheets come after the EPUB's own, so
+they win over its rules of equal specificity without `!important`; a more specific selector of the
+e-book still wins.
 
 This route needs none of the print-only sources of the LaTeX print build:
 
