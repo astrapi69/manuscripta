@@ -2,6 +2,33 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.13.0] - 2026-12-05
+
+### Added
+- **`manuscripta-cover`**: sets the e-book cover (1600 x 2560 px JPEG at 300 dpi) and the KDP
+  print covers as PDF with back, spine and front: the paperback cover for a page count
+  (`--wrap PAGES`, 6 x 9 in, 0.002252 in of spine per page on white paper, 0.125 in bleed) and
+  the hardcover cover at the size KDP named (`--hardcover WIDTHxHEIGHT`). Title, subtitle and
+  author come from `config/metadata.yaml`, the back and author text from
+  `config/cover-back-page-*.md`; claim, colours and fonts from the optional block `cover_look`
+  in `config/metadata.yaml`, whose unknown keys stop the command (#61).
+- **`manuscripta-hardcover-size`**: prints the hardcover size that `hardcover_cover` in
+  `config/metadata.yaml` keeps for a page count, and stops when the interior has another, since
+  a cover for another page count does not fit the book (#61).
+
+### Fixed
+- **`manuscripta-print-pdf`**: manuscripta's print stylesheet and the book's `config/print.css`
+  now win over the EPUB's own stylesheet, as documented. They were handed to WeasyPrint as user
+  stylesheets and lost to every rule of the e-book, so a book needed `!important` to set its
+  print font. A stylesheet named with `--css` that does not exist, or does not end in `.css`,
+  stops the build with a message (#59).
+
+### Changed
+- **README**: the print route needs no `-print.md` twins and no hand-maintained `toc-print.md`
+  (#58).
+- **`.gitignore`** ignores `cover/` only at the root, so that the package `manuscripta.cover` is
+  tracked and in the wheel (#61).
+
 ## [0.12.0] - 2026-12-03
 
 ### Added
