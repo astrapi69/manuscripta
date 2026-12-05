@@ -2,6 +2,7 @@ import pytest
 
 pytestmark = pytest.mark.unit
 
+import itertools
 import tomllib
 from pathlib import Path
 
@@ -260,6 +261,32 @@ def test_the_hardcover_cover_at_the_size_kdp_named(tmp_path, fonts, book, backgr
     with fitz.open(output) as pdf:
         assert pdf[0].rect.width == pytest.approx(1032.24)
         assert pdf[0].rect.height == pytest.approx(750.0)
+
+
+def test_a_long_title_and_its_spine_line_shrink_until_they_fit(
+    tmp_path, monkeypatch, book, background
+):
+    sizes: dict[str, list[int]] = {}
+
+    def recording_find_font(file_name, size):
+        sizes.setdefault(file_name, []).append(size)
+        return ImageFont.load_default(size)
+
+    monkeypatch.setattr(make, "find_font", recording_find_font)
+    # Four words, each wider than a line: few ways to break, many lines.
+    title = (
+        "Mutationstestwerkzeugvergleich Fehlerinjektionsanalyseverfahren "
+        "Testqualitätsmessungsgrundlagen Softwarezuverlässigkeitsnachweis"
+    )
+    book.metadata.write_text(f'title: "{title}"\nauthor: A. Author\n', encoding="utf-8")
+
+    make_paperback_cover(252, background, tmp_path / "out.pdf", book)
+
+    # The title steps down by 4 while it takes more than three lines, the
+    # spine line by 2 while it runs into the top or the bottom edge.
+    steps = itertools.pairwise
+    assert any(a - b == 4 for a, b in steps(sizes[DEFAULT_LOOK.font_bold]))
+    assert any(a - b == 2 for a, b in steps(sizes[DEFAULT_LOOK.font_semibold]))
 
 
 @pytest.mark.parametrize("size", ["14.336 by 10.417", "14.336x", "x10.417"])
