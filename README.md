@@ -151,7 +151,8 @@ TTS configuration: language, voice, and sections to skip during audio generation
 
 ### metadata.yaml
 
-Pandoc metadata: title, author, date, language.
+Pandoc metadata: title, author, date, language. The cover commands read `hardcover_cover` and
+`cover_look` from it as well (see "Covers for the e-book and KDP").
 
 ## Available Commands
 
@@ -210,6 +211,56 @@ This route needs none of the print-only sources of the LaTeX print build:
 - **No hand-maintained `toc-print.md`**: the table of contents is generated from the chapter
   headings with the real page numbers of the PDF; `toc-print.md` can stay empty for a book whose
   section order names it.
+
+### Covers for the e-book and KDP
+
+The e-book cover and the print covers are set on one background image, from the root of the book:
+
+```bash
+manuscripta-cover assets/covers/cover.png assets/covers/cover.jpg              # e-book, 1600 x 2560 px
+manuscripta-cover --wrap 252 assets/covers/cover.png output/cover-paperback.pdf
+size="$(manuscripta-hardcover-size config/metadata.yaml 252)"
+manuscripta-cover --hardcover "$size" assets/covers/cover.png output/cover-hardcover.pdf
+```
+
+| Command                      | Description                                                         |
+|------------------------------|---------------------------------------------------------------------|
+| `manuscripta-cover`          | E-book cover (JPEG), or the paperback (`--wrap PAGES`) or hardcover (`--hardcover WIDTHxHEIGHT`) cover for KDP as PDF: back, spine and front |
+| `manuscripta-hardcover-size` | Prints the hardcover size KDP named for this page count; stops when the interior has another |
+
+Title, subtitle and author come from `config/metadata.yaml`, the back cover text from
+`config/cover-back-page-description.md`, the author text from
+`config/cover-back-page-author-introduction.md`, and `assets/author/author-backpage-image.jpeg` is
+placed next to it when it exists. The paperback cover follows KDP's formula for 6 x 9 in on white
+paper (0.002252 in of spine per page, 0.125 in bleed). For the hardcover KDP publishes no formula:
+its cover calculator or upload check names the size for a page count, and the book keeps both in
+`config/metadata.yaml`:
+
+```yaml
+hardcover_cover:
+  size: "14.336x10.417"   # WIDTHxHEIGHT in inches, as KDP named it
+  pages: 252              # the interior it is for
+```
+
+The look is manuscripta's unless the block `cover_look` in `config/metadata.yaml` names other
+values; every key is optional:
+
+```yaml
+cover_look:
+  claim: "Green isn't tested."   # one short line under the subtitle; none by default
+  title_colour: "#ffffff"        # title, author, spine, bold back paragraphs
+  text_colour: "#cdd6d0"         # subtitle, back text, author text
+  accent_colour: "#ff5ccd"       # the claim and the last back paragraph
+  shade_colour: "#040a08"        # the gradients behind the text
+  font_bold: InterDisplay-Bold.otf
+  font_semibold: InterDisplay-SemiBold.otf
+  font_medium: InterDisplay-Medium.otf
+  font_regular: InterDisplay-Regular.otf
+```
+
+Fonts are file names, looked up in the usual system and user font folders; Inter Display (SIL Open
+Font License) is in the Ubuntu package `fonts-inter`. An unknown key in `cover_look` stops the
+command, so a typo does not pass unnoticed.
 
 ### Audiobook
 
@@ -322,6 +373,7 @@ is redundant; `--backup` forces the copy and `--no-backup` skips it.
 ```
 manuscripta/
   export/        # PDF, EPUB, DOCX, HTML, Markdown export
+  cover/         # E-book cover and KDP print covers
   audiobook/     # TTS-based audiobook generation
     tts/         # Pluggable TTS backends (Edge, gTTS, pyttsx3, ElevenLabs)
   translation/   # DeepL and LMStudio translation
