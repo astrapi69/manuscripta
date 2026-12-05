@@ -111,7 +111,7 @@ def colours(pdf_path: Path, text: str) -> set[int]:
 
 
 def test_the_print_stylesheet_of_the_book_overrides_the_epub_stylesheet(tmp_path):
-    """Today the e-book's rule wins over config/print.css (#59)."""
+    """config/print.css wins over the e-book's rule of equal specificity (#59)."""
     pytest.importorskip("weasyprint")
     epub = write_epub(tmp_path / "book_ebook.epub", css="p { color: #ff0000; }")
     book_css = tmp_path / "print.css"
@@ -120,25 +120,25 @@ def test_the_print_stylesheet_of_the_book_overrides_the_epub_stylesheet(tmp_path
 
     print_pdf.build(epub, output, [book_css])
 
-    assert colours(output, "Mehr dazu") == {RED}
+    assert colours(output, "Mehr dazu") == {BLUE}
 
 
 def test_the_print_stylesheet_of_manuscripta_overrides_the_epub_stylesheet(tmp_path):
-    """Today the e-book's link colour wins over manuscripta's print.css (#59)."""
+    """manuscripta's print.css takes the e-book's link colour away (#59)."""
     pytest.importorskip("weasyprint")
     epub = write_epub(tmp_path / "book_ebook.epub", css="a { color: #ff0000; }")
     output = tmp_path / "book_paperback.pdf"
 
     print_pdf.build(epub, output, [])
 
-    assert colours(output, "Seite") == {RED}
+    assert colours(output, "Seite") == {BLACK}
 
 
 def test_a_missing_book_stylesheet_stops_the_build(tmp_path):
     pytest.importorskip("weasyprint")
     epub = write_epub(tmp_path / "book_ebook.epub")
 
-    with pytest.raises(FileNotFoundError):
+    with pytest.raises(SystemExit, match="no stylesheet at"):
         print_pdf.build(epub, tmp_path / "book_paperback.pdf", [tmp_path / "no.css"])
 
 

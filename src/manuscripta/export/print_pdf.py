@@ -7,7 +7,9 @@ on pages by WeasyPrint. manuscripta's print stylesheet
 not: a 6 x 9 inch page for KDP with margins and page numbers, a table of
 contents with page numbers, URLs as footnotes. A book adds its own print
 stylesheet on top (``config/print.css`` by default), for a body font or a
-different page.
+different page. Both go into the page after the EPUB's stylesheet, so they
+win over its rules at equal specificity; a more specific selector of the
+EPUB still wins.
 
 The HTML is prepared here:
 
@@ -236,26 +238,49 @@ def default_output(epub: Path) -> Path:
     return epub.with_name(stem + ".pdf")
 
 
+def with_print_stylesheets(page: str, stylesheets: Sequence[Path]) -> str:
+    """The page with manuscripta's print stylesheet and the given ones after
+    the EPUB's own stylesheets.
+
+    Given to WeasyPrint as ``stylesheets``, they would be user stylesheets
+    and lose to every rule of the EPUB (CSS Cascading and Inheritance Level
+    4, 6.2 Cascade Origins). In the page they are author stylesheets like the
+    EPUB's and win at equal specificity, the given ones last. Those are
+    linked, so that their relative URLs (a font file) resolve against their
+    own place. WeasyPrint only logs a linked stylesheet it cannot load or
+    that is not served as text/css, so both stop here.
+    """
+    for path in stylesheets:
+        if not path.is_file():
+            raise SystemExit(f"no stylesheet at {path}")
+        if path.suffix.lower() != ".css":
+            raise SystemExit(f"a stylesheet needs the suffix .css: {path}")
+    links = "".join(
+        f'<link rel="stylesheet" href="{html.escape(path.resolve().as_uri())}" />\n'
+        for path in stylesheets
+    )
+    style = f"<style>\n{default_stylesheet()}</style>\n"
+    return page.replace("</head>", style + links + "</head>", 1)
+
+
 def render(page: str, base_url: Path, stylesheets: Sequence[Path], output: Path) -> int:
     """Write the page as PDF with manuscripta's and the given stylesheets.
 
     Returns the number of pages. Link annotations and bookmarks are removed
     before writing.
     """
+    page = with_print_stylesheets(page, stylesheets)
     try:
-        from weasyprint import CSS, HTML
+        from weasyprint import HTML
         from weasyprint.text.fonts import FontConfiguration
     except ImportError as error:
         raise SystemExit(INSTALL_HINT) from error
 
-    # @font-face rules load only with a FontConfiguration shared by the
-    # stylesheets and the rendering (WeasyPrint documentation, "First steps").
+    # @font-face rules load only with a FontConfiguration given to the
+    # rendering, which hands it to the stylesheets of the page (WeasyPrint
+    # documentation, "First steps").
     fonts = FontConfiguration()
-    css = [CSS(string=default_stylesheet(), font_config=fonts)]
-    css += [CSS(filename=str(path), font_config=fonts) for path in stylesheets]
-    document = HTML(string=page, base_url=str(base_url)).render(
-        stylesheets=css, font_config=fonts
-    )
+    document = HTML(string=page, base_url=str(base_url)).render(font_config=fonts)
     for page_ in document.pages:
         page_.links.clear()
         page_.bookmarks.clear()
