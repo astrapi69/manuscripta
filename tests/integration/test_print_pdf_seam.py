@@ -46,12 +46,13 @@ def page(body: str) -> str:
     )
 
 
-def write_epub(path: Path) -> Path:
+def write_epub(path: Path, css: str = "body { font-size: 1em; }") -> Path:
+    """A two-page EPUB whose own stylesheet is ``css``."""
     with zipfile.ZipFile(path, "w") as archive:
         archive.writestr("mimetype", "application/epub+zip")
         archive.writestr("META-INF/container.xml", CONTAINER)
         archive.writestr("EPUB/content.opf", OPF)
-        archive.writestr("EPUB/styles/stylesheet1.css", "body { font-size: 1em; }")
+        archive.writestr("EPUB/styles/stylesheet1.css", css)
         archive.writestr(
             "EPUB/text/title_page.xhtml",
             page(
@@ -89,6 +90,56 @@ def test_print_pdf_writes_pages_without_links_or_bookmarks(tmp_path):
         text = "".join(p.get_text() for p in pdf)
     assert "Inhaltsverzeichnis" in text
     assert "https://example.org/mehr" in text  # the footnote
+
+
+RED = 0xFF0000
+BLUE = 0x0000FF
+BLACK = 0x000000
+
+
+def colours(pdf_path: Path, text: str) -> set[int]:
+    """The colours of the text spans of the PDF that contain ``text``."""
+    with fitz.open(pdf_path) as pdf:
+        return {
+            span["color"]
+            for pdf_page in pdf
+            for block in pdf_page.get_text("dict")["blocks"]
+            for line in block.get("lines", [])
+            for span in line["spans"]
+            if text in span["text"]
+        }
+
+
+def test_the_print_stylesheet_of_the_book_overrides_the_epub_stylesheet(tmp_path):
+    """Today the e-book's rule wins over config/print.css (#59)."""
+    pytest.importorskip("weasyprint")
+    epub = write_epub(tmp_path / "book_ebook.epub", css="p { color: #ff0000; }")
+    book_css = tmp_path / "print.css"
+    book_css.write_text("p { color: #0000ff; }", encoding="utf-8")
+    output = tmp_path / "book_paperback.pdf"
+
+    print_pdf.build(epub, output, [book_css])
+
+    assert colours(output, "Mehr dazu") == {RED}
+
+
+def test_the_print_stylesheet_of_manuscripta_overrides_the_epub_stylesheet(tmp_path):
+    """Today the e-book's link colour wins over manuscripta's print.css (#59)."""
+    pytest.importorskip("weasyprint")
+    epub = write_epub(tmp_path / "book_ebook.epub", css="a { color: #ff0000; }")
+    output = tmp_path / "book_paperback.pdf"
+
+    print_pdf.build(epub, output, [])
+
+    assert colours(output, "Seite") == {RED}
+
+
+def test_a_missing_book_stylesheet_stops_the_build(tmp_path):
+    pytest.importorskip("weasyprint")
+    epub = write_epub(tmp_path / "book_ebook.epub")
+
+    with pytest.raises(FileNotFoundError):
+        print_pdf.build(epub, tmp_path / "book_paperback.pdf", [tmp_path / "no.css"])
 
 
 def make_pdf(path: Path, x: float) -> Path:
