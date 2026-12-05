@@ -132,6 +132,10 @@ normalize-toc = "manuscripta.markdown.normalize_toc:main"
 manuscripta-print-pdf = "manuscripta.export.print_pdf:main"
 manuscripta-check-margins = "manuscripta.export.check_margins:main"
 
+# --- Covers: the e-book cover and the KDP print covers ---
+manuscripta-cover = "manuscripta.cover.make:main"
+manuscripta-hardcover-size = "manuscripta.cover.hardcover_size:main"
+
 [[tool.poetry.packages]]
 include = "manuscripta"
 from = "src"

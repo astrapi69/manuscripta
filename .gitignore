@@ -71,7 +71,8 @@ coverage.xml
 *.py.cover
 .hypothesis/
 .pytest_cache/
-cover/
+# nose's coverage report at the root only; src/manuscripta/cover/ is code
+/cover/
 
 # Translations
 *.mo
