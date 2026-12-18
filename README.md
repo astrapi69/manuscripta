@@ -216,7 +216,9 @@ This route needs none of the print-only sources of the LaTeX print build:
 
 `manuscripta-check-links output/my-book_ebook.epub` fetches every `http` and `https` link target of
 the EPUB once, redirects followed and the fragment after `#` left off, and prints one line per
-target: the verdict, the answer, where a redirect led, and the documents that link to it.
+target: the verdict, the answer, where a redirect led, and the documents that link to it. The address
+a redirect led to is printed without its query, which a server may have signed for the one request;
+`?...` marks a query that was left out.
 
 | Verdict      | Answer                                                                 |
 |--------------|------------------------------------------------------------------------|
