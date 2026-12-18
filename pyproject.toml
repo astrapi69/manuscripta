@@ -108,6 +108,9 @@ translate-book-en-de = "manuscripta.translation.shortcuts_lms:translate_manuscri
 translate-book-en-fr = "manuscripta.translation.shortcuts_lms:translate_manuscript_from_english_to_french"
 translate-book-de-en = "manuscripta.translation.shortcuts_lms:translate_manuscript_from_german_to_english"
 
+# --- A translation against its original ---
+manuscripta-check-translation = "manuscripta.translation.check_translation:main"
+
 # --- Utilities ---
 full-export = "manuscripta.export.book:main"
 generate-audiobook = "manuscripta.audiobook.generator:main"

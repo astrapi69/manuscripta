@@ -314,6 +314,57 @@ language: de
 | `translate-book-en-es` | English to Spanish (LMStudio) |
 | `translate-book-en-fr` | English to French (LMStudio)  |
 
+#### A translation against its original
+
+A translation may change every word of a manuscript, but no number, no code, no link target and no
+structure. `manuscripta-check-translation` compares each Markdown file of the original with the file
+of the same path in the translation, without knowing a language:
+
+```bash
+# the original on another branch (each edition of a book on its own branch)
+manuscripta-check-translation --source-ref origin/develop-de
+
+# the original in a directory
+manuscripta-check-translation --source-dir ../my-book-de/manuscript
+
+# another directory for the translation, only some files
+manuscripta-check-translation --source-ref origin/develop-de --root manuscript chapters/04-example.md
+```
+
+| What is compared            | What may differ                                                        |
+|-----------------------------|------------------------------------------------------------------------|
+| Numbers outside code        | separators and the order of a date: `1.347` and `1,347` count as 1, 347 |
+| Fenced code blocks          | comments, by the block's language, and the words in `\text{...}`      |
+| Inline code, link targets, bare URLs | links to an `#anchor`, the title of a link                    |
+| Heading levels in order, number of table rows | nothing                                              |
+| Lines of prose              | every line: one that stands letter for letter in both is reported |
+
+The last row finds the line nobody translated, which passes every other row. A line counts when it
+holds four words or more outside code, link targets and HTML tags, two of them not beginning with a
+capital letter, since a row of names stands in both editions by right; what lies in an HTML comment
+does not count.
+
+What differs between the editions on purpose stands in `config/translation-check.yaml` of the book
+(or the file named with `--config`); an unknown key stops the command:
+
+```yaml
+targets:      # link targets and inline code that differ by edition
+  "https://example.org/set-de": "https://example.org/set-en"
+wording:      # text in code that the translation words in its language
+  - source: '(\d+) von (\d+) erkannt'
+    translation: '\1 of \2 detected'
+unchanged:    # lines that stand in both editions on purpose
+  - "Mutation Testing in Practice and its companion project"
+```
+
+A `wording` is a regular expression matched in the original's code blocks, inline code and link
+targets, and what the translation has in its place.
+
+The report names each file with a difference and the differences per kind, then
+`files compared with origin/develop-de: 24, with differences: 0`. Exit status 0 means no difference,
+1 a difference or a file the translation lacks, 2 that nothing could be compared: no original at the
+ref or in the directory, a named file without an original, a config file that cannot be read.
+
 ### Markdown Tools
 
 | Command                    | Description                    |
