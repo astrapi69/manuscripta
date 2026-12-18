@@ -2,6 +2,34 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.15.0] - 2026-12-18
+
+### Added
+- **`manuscripta-check-translation`**: compares each Markdown file of the original with the file
+  at the same path in the translation and reports per file what the translation did not keep.
+  The original comes from a git ref (`--source-ref`) or from a directory (`--source-dir`); the
+  translation is read below `--root` (default `manuscript`), and with `--source-ref` the
+  original is read at the same path at the ref. Files named after the options limit the check
+  to them. Reported are numbers (every run of digits), inline code, link targets and bare URLs
+  that do not stand equally often on both sides (a link to an `#anchor` is not compared),
+  heading levels in their order, the number of table rows and of fenced code blocks, code
+  blocks that differ outside their comments (for the languages whose comment syntax the
+  command knows), prose lines that stand unchanged in both (of four words or more, at least
+  two of them without a capital letter at the start), and a file the translation lacks. A file
+  that only the translation holds is not looked at. A config file (`--config`, by default
+  `config/translation-check.yaml` when it exists) names the exceptions: `targets` and `wording`
+  for what may differ, `unchanged` for lines that may stay; another key stops the check. Exit 0
+  for no difference, 1 for a difference, 2 when nothing could be compared, a file that cannot
+  be read included. This is step 1 of #67.
+
+### Changed
+- `manuscripta-tag`, `manuscripta-export-comic` and `normalize-toc` spoke German to the person
+  at the terminal, and so did their aliases `make-tag-message`, `export-comic-html` and
+  `export-comic-pdf`: what `manuscripta-tag` says when it asks again after an answer it cannot
+  use, the `--help` of `manuscripta-export-comic` and `normalize-toc`, and the lines the comic
+  export reports. They are English now. No default, choice, exit code or accepted answer
+  changed (#76).
+
 ## [0.14.0] - 2026-12-18
 
 ### Added
