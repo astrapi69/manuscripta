@@ -752,12 +752,14 @@ def test_a_file_that_is_not_utf_8(tmp_path, monkeypatch, capsys, folder, where):
 @pytest.mark.parametrize(
     "folder", ["manuscript", "de"], ids=["translation", "original"]
 )
-def test_a_file_that_cannot_be_read(tmp_path, monkeypatch, folder):
+def test_a_file_that_cannot_be_read(tmp_path, monkeypatch, capsys, folder):
     editions(tmp_path, monkeypatch, "Eins.\n", "One.\n")
     (tmp_path / folder / NAME).chmod(0)
 
-    with pytest.raises(PermissionError):
-        main(["--source-dir", "de"])
+    assert main(["--source-dir", "de"]) == 2
+    captured = capsys.readouterr()
+    assert captured.err == (f"{PREFIX}cannot read {folder}/{NAME}: Permission denied\n")
+    assert captured.out == ""
 
 
 @pytest.mark.parametrize(
@@ -868,15 +870,17 @@ def test_a_named_file_at_a_ref(tmp_path, monkeypatch, capsys):
 
 
 @pytest.mark.parametrize("detour", [False, True], ids=["absolute", "with-a-detour"])
-def test_a_root_that_git_names_otherwise(tmp_path, monkeypatch, detour):
+def test_a_root_that_git_names_otherwise(tmp_path, monkeypatch, capsys, detour):
     book = repository(
         tmp_path, {"manuscript/a.md": "Eins: 1.\n"}, {"manuscript/a.md": "One: 1.\n"}
     )
     monkeypatch.chdir(book)
     root = "manuscript/../manuscript" if detour else str(book / "manuscript")
 
-    with pytest.raises(ValueError):
-        main(["--source-ref", "original", "--root", root])
+    assert main(["--source-ref", "original", "--root", root]) == 0
+    assert capsys.readouterr().out == (
+        "files compared with original: 1, with differences: 0\n"
+    )
 
 
 def test_a_named_file_below_an_absolute_root(tmp_path, monkeypatch, capsys):
@@ -887,9 +891,11 @@ def test_a_named_file_below_an_absolute_root(tmp_path, monkeypatch, capsys):
 
     assert (
         main(["--source-ref", "original", "--root", str(book / "manuscript"), "a.md"])
-        == 2
+        == 0
     )
-    assert capsys.readouterr().err == f"{PREFIX}a.md: no original in original\n"
+    assert capsys.readouterr().out == (
+        "files compared with original: 1, with differences: 0\n"
+    )
 
 
 @pytest.mark.parametrize(

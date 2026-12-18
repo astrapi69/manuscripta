@@ -41,13 +41,14 @@ Exit codes:
 
 - 0: no difference;
 - 1: a difference, or a file the translation lacks;
-- 2: nothing could be compared (no original, no file, a config file that
-  cannot be read).
+- 2: nothing could be compared (no original, no file, a file or a config
+  file that cannot be read).
 """
 
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import subprocess
 import sys
@@ -465,6 +466,7 @@ class GitSource:
         return self.ref
 
     def files(self, root: PurePosixPath) -> list[str]:
+        root = as_git_names_it(root)
         listing = git("ls-tree", "-r", "--name-only", "-z", self.ref, "--", str(root))
         if listing.returncode != 0:
             reason = listing.stderr.decode("utf-8", errors="replace").strip()
@@ -477,6 +479,7 @@ class GitSource:
         )
 
     def read(self, root: PurePosixPath, name: str) -> str | None:
+        root = as_git_names_it(root)
         shown = git("show", f"{self.ref}:./{root / name}")
         if shown.returncode != 0:
             return None
@@ -506,7 +509,22 @@ class DirSource:
         path = self.folder / name
         if not path.is_file():
             return None
-        return decoded(path.read_bytes(), str(path))
+        return text_of(path)
+
+
+def as_git_names_it(root: PurePosixPath) -> PurePosixPath:
+    """The root relative to the current directory and without a detour, the
+    form in which git prints the paths below it and takes them."""
+    return PurePosixPath(Path(os.path.relpath(root)).as_posix())
+
+
+def text_of(path: Path) -> str:
+    """The text of a file; one that cannot be read cannot be compared."""
+    try:
+        data = path.read_bytes()
+    except OSError as error:
+        raise CannotCompare(f"cannot read {path}: {error.strerror}") from error
+    return decoded(data, str(path))
 
 
 def decoded(data: bytes, where: str) -> str:
@@ -537,8 +555,7 @@ def check(
         if not translation.is_file():
             problems = [f"translation missing: {translation.as_posix()}"]
         else:
-            text = decoded(translation.read_bytes(), str(translation))
-            problems = compare(original, text, exceptions)
+            problems = compare(original, text_of(translation), exceptions)
         if problems:
             report.differing[name] = problems
     return report
