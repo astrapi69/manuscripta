@@ -10,6 +10,7 @@ pytestmark = pytest.mark.unit
 
 import json
 import os
+import re
 import tomllib
 from pathlib import Path
 
@@ -342,6 +343,91 @@ def test_a_root_that_is_no_directory_stops_with_its_own_exit_code(tmp_path, caps
 
     assert code == 2
     assert "no-such-book" in capsys.readouterr().err
+
+
+def test_each_edit_that_does_not_fit_has_a_line_of_its_own(tmp_path, capsys):
+    book(tmp_path)
+
+    code = run(
+        tmp_path,
+        [
+            {"file": CHAPTER, "old": "4 runs", "new": "5 runs"},
+            {"file": CHAPTER, "old": "6 runs", "new": "5 runs"},
+        ],
+    )
+
+    assert code == 1
+    lines = capsys.readouterr().out.splitlines()
+    assert len(lines) == 3
+    assert lines[0].startswith("edit 1: ") and "4 runs" in lines[0]
+    assert lines[1].startswith("edit 2: ") and "6 runs" in lines[1]
+
+
+# --- the help page -----------------------------------------------------------
+
+
+def help_output(monkeypatch, capsys) -> str:
+    """The --help page, rendered wide enough that no entry wraps."""
+    monkeypatch.setenv("COLUMNS", "200")
+    with pytest.raises(SystemExit) as exit_info:
+        main(["--help"])
+    assert exit_info.value.code == 0
+    return capsys.readouterr().out
+
+
+def option_help_text(help_out: str, flag: str) -> str:
+    """The help text argparse attached to the listing entry of ``flag`` (""
+    when the entry carries none)."""
+    sections = re.split(
+        r"^(?:positional arguments|options):$", help_out, maxsplit=1, flags=re.M
+    )
+    lines = sections[1].splitlines()
+    for i, line in enumerate(lines):
+        entry = line.strip()
+        if re.match(re.escape(flag) + r"(?=[\s,]|$)", entry):
+            parts = re.split(r"\s{2,}", entry, maxsplit=1)
+            if len(parts) > 1:
+                return parts[1]
+            # a wide invocation pushes its text onto a deeper-indented line;
+            # without text the next line is the next entry, indented alike
+            following = lines[i + 1] if i + 1 < len(lines) else ""
+            deeper = indentation(following) > indentation(line)
+            return following.strip() if deeper else ""
+    raise AssertionError(f"{flag} is not listed")
+
+
+def indentation(line: str) -> int:
+    return len(line) - len(line.lstrip())
+
+
+# Each row: an argument whose --help entry must carry some help text; what the
+# text says is not asserted (TESTING.md §14.8.1)
+OPTIONS_WITH_HELP = [
+    pytest.param("edits", id="edits"),
+    pytest.param("--root", id="root"),
+    pytest.param("--check", id="check"),
+]
+
+
+@pytest.mark.parametrize("flag", OPTIONS_WITH_HELP)
+def test_every_option_has_help_text(flag, monkeypatch, capsys):
+    assert option_help_text(help_output(monkeypatch, capsys), flag) != ""
+
+
+def test_help_has_a_description_paragraph(monkeypatch, capsys):
+    out = help_output(monkeypatch, capsys)
+    paragraphs = [p.strip() for p in out.split("\n\n") if p.strip()]
+    assert not paragraphs[1].startswith(("positional arguments:", "options:"))
+
+
+def test_the_usage_names_the_command(monkeypatch, capsys):
+    """The usage names the command as it is installed, whatever program
+    started it; under pytest that program is another."""
+    out = help_output(monkeypatch, capsys)
+    assert out.startswith("usage: manuscripta-apply-edits ")
+
+
+# --- the console script -------------------------------------------------------
 
 
 def test_the_console_script_points_at_the_command():
