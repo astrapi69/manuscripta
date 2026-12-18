@@ -226,6 +226,30 @@ def test_ask_names_where_a_redirect_led(monkeypatch):
     )
 
 
+SIGNED = "https://files.example.net/report.pdf?X-Signature=abc123&Expires=60#page=2"
+
+
+def test_ask_names_the_address_a_redirect_led_to_whole(monkeypatch):
+    """Pins today's behaviour: with the query and the fragment of the address."""
+    fetching(monkeypatch, Response(200, SIGNED))
+
+    assert ask(TWICE) == Answer(OK, "200", answered=True, moved_to=SIGNED)
+
+
+def test_the_report_prints_the_address_a_redirect_led_to_whole(
+    tmp_path, monkeypatch, capsys
+):
+    """Pins today's behaviour through the command."""
+    fetching(monkeypatch, Response(200, SIGNED))
+
+    main([str(book(tmp_path))])
+
+    assert (
+        f"200  {TWICE} -> {SIGNED}  (ch001.xhtml, ch002.xhtml)\n"
+        in capsys.readouterr().out
+    )
+
+
 def test_no_answer_in_time_is_unverified(monkeypatch):
     fetching(monkeypatch, requests.exceptions.ReadTimeout("slow"))
 
