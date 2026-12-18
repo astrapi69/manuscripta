@@ -3,7 +3,8 @@
 ``manuscripta-tag`` asks again after an answer it cannot use,
 ``manuscripta-export-comic`` reports what it wrote, and both it and
 ``normalize-toc`` describe their options under ``--help``. Each test reads the
-text as the person does and compares it with a literal.
+text as the person does and compares it with a literal. The texts are
+English, as the code and the docs are, whatever language a book is in.
 """
 
 import pytest
@@ -21,21 +22,21 @@ CHOICES = ["Alpha", "Beta", "Gamma"]
 
 # Each sentence stands in what ``manuscripta-export-comic --help`` prints
 COMIC_HELP = [
-    "📚 Comic HTML-Kapitel kombinieren und optional als PDF exportieren",
-    "Pfad zum Kapitelverzeichnis",
-    "Ziel-HTML-Datei",
-    "Ziel-PDF-Datei (wenn --pdf verwendet wird)",
-    "Pfad zur CSS-Datei",
-    "Titel der Seite",
-    "Sprache der Seite (lang-Attribut)",
-    "Auch ein PDF mit Pandoc erzeugen",
+    "📚 Combine a comic's HTML chapters and optionally export a PDF",
+    "Path to the chapter directory",
+    "Target HTML file",
+    "Target PDF file (when --pdf is used)",
+    "Path to the CSS file",
+    "Title of the page",
+    "Language of the page (lang attribute)",
+    "Also create a PDF with Pandoc",
 ]
 
 # Each sentence stands in what ``normalize-toc --help`` prints
 TOC_HELP = [
-    "Pfad zur TOC-Datei",
-    "Links zu reinen Ankern machen ODER nur Dateiendungen ersetzen",
-    "Ziel-Endung, wenn mode=replace-ext",
+    "Path to the TOC file",
+    "Turn links into plain anchors OR replace only the file extensions",
+    "Target extension for mode=replace-ext",
 ]
 
 
@@ -85,7 +86,7 @@ def test_confirm_asks_again_after_an_answer_that_is_neither_yes_nor_no(typed, ca
     typed("maybe", "y")
     assert tag_message.ask_confirm("Continue?") is True
     assert capsys.readouterr().out == (
-        "  Bitte y/n eingeben (erkannt: ('y', 'yes', 'j', 'ja', 'true', '1',"
+        "  Please answer y or n (accepted: ('y', 'yes', 'j', 'ja', 'true', '1',"
         " 'n', 'no', 'nein', 'false', '0')).\n"
     )
 
@@ -97,18 +98,18 @@ def test_choice_asks_again_after_a_number_out_of_range_and_after_another_text(
     assert tag_message.ask_choice("Pick:", CHOICES) == "Beta"
     assert capsys.readouterr().out == (
         "\nPick:\n  1. Alpha\n  2. Beta\n  3. Gamma\n"
-        "  Nummer muss zwischen 1 und 3 liegen.\n"
-        "  Ungueltige Eingabe. Bitte Zahl (1-3) oder exakten Text eingeben.\n"
+        "  The number must be between 1 and 3.\n"
+        "  Invalid input. Enter a number (1-3) or the exact text.\n"
     )
 
 
 def test_number_asks_again_below_the_minimum_and_after_a_text(typed, capsys):
     typed("0", "many", "2")
     assert tag_message.ask_int("Count:", default=3, minimum=1) == 2
-    assert capsys.readouterr().out == (
-        "  Wert muss mindestens 1 sein.\n"
-        "  Ungueltige Eingabe: 'many' ist keine Zahl.\n"
-    )
+    assert capsys.readouterr().out.splitlines() == [
+        "  The value must be at least 1.",
+        "  Invalid input: 'many' is not a number.",
+    ]
 
 
 # manuscripta-export-comic and normalize-toc: the options under --help
@@ -131,7 +132,7 @@ def test_normalize_toc_describes_its_options(sentence, monkeypatch, capsys):
 def test_comic_export_reports_the_html_file(tmp_path, capsys):
     assert comic_export(tmp_path) == 0
     assert capsys.readouterr().out == (
-        f"✅ HTML kombiniert in: {tmp_path / 'book.html'}\n"
+        f"✅ HTML combined into: {tmp_path / 'book.html'}\n"
     )
 
 
@@ -139,8 +140,8 @@ def test_comic_export_reports_the_pdf_file(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(comic.subprocess, "run", lambda command, check: None)
     assert comic_export(tmp_path, "--pdf") == 0
     assert capsys.readouterr().out == (
-        f"✅ HTML kombiniert in: {tmp_path / 'book.html'}\n"
-        f"✅ PDF erfolgreich erstellt: {tmp_path / 'book.pdf'}\n"
+        f"✅ HTML combined into: {tmp_path / 'book.html'}\n"
+        f"✅ PDF created: {tmp_path / 'book.pdf'}\n"
     )
 
 
@@ -151,7 +152,7 @@ def test_comic_export_reports_a_pdf_export_that_failed(tmp_path, monkeypatch, ca
     monkeypatch.setattr(comic.subprocess, "run", fails)
     assert comic_export(tmp_path, "--pdf") == 2
     assert capsys.readouterr().out == (
-        f"✅ HTML kombiniert in: {tmp_path / 'book.html'}\n"
-        "❌ Fehler beim PDF-Export: Command 'pandoc' returned non-zero exit"
+        f"✅ HTML combined into: {tmp_path / 'book.html'}\n"
+        "❌ PDF export failed: Command 'pandoc' returned non-zero exit"
         " status 1.\n"
     )

@@ -82,7 +82,7 @@ def combine_html_chapters(
 
         outfile.write("</body>\n</html>\n")
 
-    print(f"✅ HTML kombiniert in: {output_path}")
+    print(f"✅ HTML combined into: {output_path}")
     return chapter_files
 
 
@@ -116,46 +116,52 @@ def export_pdf_from_html(
 
     try:
         subprocess.run(cmd, check=True)
-        print(f"✅ PDF erfolgreich erstellt: {output_pdf}")
+        print(f"✅ PDF created: {output_pdf}")
         return True
     except (subprocess.CalledProcessError, FileNotFoundError) as e:
-        print(f"❌ Fehler beim PDF-Export: {e}")
+        print(f"❌ PDF export failed: {e}")
         return False
 
 
 def build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="📚 Comic HTML-Kapitel kombinieren und optional als PDF exportieren"
+        description="📚 Combine a comic's HTML chapters and optionally export a PDF"
     )
     parser.add_argument(
         "--chapter-dir",
         type=str,
         default="./manuscript/chapters",
-        help="Pfad zum Kapitelverzeichnis",
+        help="Path to the chapter directory",
     )
     parser.add_argument(
         "--output-html",
         type=str,
         default="./output/nasenbohrer-komplett.html",
-        help="Ziel-HTML-Datei",
+        help="Target HTML file",
     )
     parser.add_argument(
         "--output-pdf",
         type=str,
         default="./output/nasenbohrer-komplett.pdf",
-        help="Ziel-PDF-Datei (wenn --pdf verwendet wird)",
+        help="Target PDF file (when --pdf is used)",
     )
     parser.add_argument(
-        "--stylesheet", type=str, default="config/comic.css", help="Pfad zur CSS-Datei"
+        "--stylesheet",
+        type=str,
+        default="config/comic.css",
+        help="Path to the CSS file",
     )
     parser.add_argument(
-        "--title", type=str, default="Die Nasenbohrer-Chroniken", help="Titel der Seite"
+        "--title",
+        type=str,
+        default="Die Nasenbohrer-Chroniken",
+        help="Title of the page",
     )
     parser.add_argument(
-        "--lang", type=str, default="de", help="Sprache der Seite (lang-Attribut)"
+        "--lang", type=str, default="de", help="Language of the page (lang attribute)"
     )
     parser.add_argument(
-        "--pdf", action="store_true", help="Auch ein PDF mit Pandoc erzeugen"
+        "--pdf", action="store_true", help="Also create a PDF with Pandoc"
     )
     return parser
 

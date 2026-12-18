@@ -205,7 +205,7 @@ def update_header_and_anchor(
     new_first_line, n1 = h1_regex.subn(_repl_h1, first_line, count=1)
 
     if n1 == 0:
-        # Fallback: sichere Replacement-Variante ohne Backref-Parsing-Fallen
+        # Fallback: a safe replacement without the pitfalls of backref parsing
         new_first_line = ANCHOR_ONLY_REGEX.sub(
             lambda m: f"{m.group(1)}{new_num}{m.group(3)}", first_line, count=1
         )

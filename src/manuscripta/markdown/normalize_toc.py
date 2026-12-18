@@ -6,25 +6,25 @@ from pathlib import Path
 
 def strip_to_anchors(text: str) -> str:
     """
-    Wandelt Links wie (chapters/01.md#einleitung) bzw. (chapters/01.gfm#einleitung)
-    in reine Anker um: (#einleitung).
-    Lässt reine Anker unverändert.
+    Turns links such as (chapters/01.md#intro) or (chapters/01.gfm#intro)
+    into plain anchors: (#intro).
+    Leaves plain anchors as they are.
     """
-    # (irgendwas).md|.gfm|.markdown#anchor  ->  (#anchor)
+    # (anything).md|.gfm|.markdown#anchor  ->  (#anchor)
     pattern = re.compile(r"\((?:[^)\s]+)\.(?:md|gfm|markdown)(#[^)]+)\)")
     return pattern.sub(r"(\1)", text)
 
 
 def replace_extension(text: str, ext: str) -> str:
     """
-    Ersetzt Vorkommen von .gfm/.markdown/.md in Link-Zielen auf die gewünschte Endung.
-    Beeinflusst NUR Links, nicht Freitext.
+    Replaces .gfm/.markdown/.md in link targets with the extension wanted.
+    Changes links ONLY, not running text.
     """
 
-    # nur in URL-Teilen innerhalb von (...) austauschen
+    # replace only in the URL parts inside (...)
     def repl(m):
         url = m.group(1)
-        # tausche Endung am Ende oder vor #anchor
+        # swap the extension at the end or before #anchor
         url = re.sub(r"\.(?:md|gfm|markdown)(?=(?:\)|#))", f".{ext}", url)
         return f"({url})"
 
@@ -36,15 +36,15 @@ def main():
         description="Normalize TOC links for single-file export."
     )
     ap.add_argument(
-        "--toc", default="manuscript/front-matter/toc.md", help="Pfad zur TOC-Datei"
+        "--toc", default="manuscript/front-matter/toc.md", help="Path to the TOC file"
     )
     ap.add_argument(
         "--mode",
         choices=["strip-to-anchors", "replace-ext"],
         default="strip-to-anchors",
-        help="Links zu reinen Ankern machen ODER nur Dateiendungen ersetzen",
+        help="Turn links into plain anchors OR replace only the file extensions",
     )
-    ap.add_argument("--ext", default="md", help="Ziel-Endung, wenn mode=replace-ext")
+    ap.add_argument("--ext", default="md", help="Target extension for mode=replace-ext")
     args = ap.parse_args()
 
     toc_path = Path(args.toc)

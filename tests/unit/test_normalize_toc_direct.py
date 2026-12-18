@@ -58,8 +58,8 @@ def test_strip_to_anchors(text, expected):
 # replace_extension -------------------------------------------------------
 #
 # ⚠ Behavioral ambiguity (see Step 2 report §Behavioral ambiguity discovered):
-# the docstring promises "Ersetzt Vorkommen von .gfm/.markdown/.md in Link-
-# Zielen" (i.e. any link extension → target ext). The implementation's inner
+# the docstring promises "Replaces .gfm/.markdown/.md in link targets with the
+# extension wanted" (any link extension → target ext). The implementation's inner
 # regex uses a lookahead `(?=(?:\)|#))` but runs on group(1) of the outer
 # `\(([^)]+)\)` capture, which strips the trailing `)`. Consequence:
 # extension rewriting only fires when the URL is followed by an anchor `#…`,

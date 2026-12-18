@@ -1169,8 +1169,8 @@ The distinction is presence vs wording:
 - Mutation that removes a `help="…"` kwarg entirely → `--help`
   output loses a line → **A** (observable presence change; a test
   can assert the line is there).
-- Mutation that changes `help="Pfad zur TOC-Datei"` to
-  `help="XXPfad zur TOC-DateiXX"` → `--help` wording differs but
+- Mutation that changes `help="Path to the TOC file"` to
+  `help="XXPath to the TOC fileXX"` → `--help` wording differs but
   parser behaviour is unchanged → **B** per this policy.
 - Mutation that changes `default="md"` to `default="MD"` → defaulted
   value differs, observable when the flag is omitted → **A**
