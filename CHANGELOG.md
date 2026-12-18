@@ -2,6 +2,40 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.14.0] - 2026-12-18
+
+### Added
+- **`manuscripta-apply-edits`**: applies a reviewed list of replacements to the manuscript, a
+  JSON list of `{"file", "old", "new"}` with an optional `count` (default 1). The edits are
+  applied in the order of the list, and every old text must stand exactly as often as its edit
+  says when its turn comes; one edit that does not fit lists every misfit, and nothing is
+  written. `--check` reports without writing, `--root` names the directory the file paths start
+  from (#66).
+- **`manuscripta-check-links`**: fetches every `http` and `https` link target in the pages of
+  the EPUB it is given once and judges the answer: `ok` (200 to 299), `dead` (404, 410, a host
+  name the name service does not know), `unverified` (everything else, a lookup that failed for
+  another reason included). A dead link fails the command with exit 1, an unverified one only
+  with `--strict`; when no server answered at all, it stops with exit 2, since nothing was
+  checked. `--timeout` sets, in seconds, how long a server may take. The address a redirect led
+  to is printed without its query, which a server may have signed for the one request (#65,
+  #73).
+- **`manuscripta-kdp-description`**: checks `config/book-description.html`, or the file named,
+  against what KDP takes in a book description: only the tags of KDP's list, no attributes, no
+  `<` that opens no tag and no `>>`, no emojis (what Unicode presents as an emoji by default or
+  by U+FE0F), no characters that cannot be seen, at most 4,000 characters counted with tags and
+  white space. It reports per rule, with the lines for every rule but the length, and exits
+  with 1 when a rule is broken. `--fix` converts what needs no decision: `h1` to `h3` become
+  `h4`, `strong` becomes `b`, the paragraphs and bare text of a `blockquote` become italic
+  paragraphs, `hr` is dropped, `a` is reduced to its text; attributes, comments, empty brackets
+  and characters that cannot be seen are removed, an emoji the bundled emoji map knows is
+  replaced, and the file is laid out anew, one block per line. With `--dashes` an en or em dash
+  breaks a rule as well (#37).
+
+### Fixed
+- **`manuscripta.__version__`** named 0.10.0 in the releases 0.11.0 to 0.13.0. It is now the
+  version of the installed distribution, so `pyproject.toml` is the one place that names it; a
+  source tree that is not installed names `0.0.0+unknown` and logs a warning (#71).
+
 ## [0.13.0] - 2026-12-05
 
 ### Added
