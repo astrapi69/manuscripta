@@ -934,12 +934,13 @@ this section is the consumer-facing how-to.
 Mutation runs over **CORE pure-logic modules only**, and only over
 modules that are **not currently tracked as coverage debt** in §12.
 
-The twenty-one modules currently in scope (seven at the start of Phase 4b;
+The twenty-four modules currently in scope (seven at the start of Phase 4b;
 `audiobook/tts/retry.py` was removed during Pass 2 — see §14.8.3; five
 debt graduates joined on 2026-10-16, three more after their survivor
-triage the same day, the last five debt modules in round 3, and the two
+triage the same day, the last five debt modules in round 3, the two
 remaining eligible CORE modules, `links_to_plain` and `strip_links`, on
-2026-10-17):
+2026-10-17, and the three CORE modules that 0.14.0 and 0.15.0 brought,
+`apply_edits`, `kdp_description` and `check_translation`, on 2026-12-18):
 
 | Module | Threshold | Why qualifies |
 |---|---:|---|
