@@ -9,8 +9,11 @@ import pytest
 
 pytestmark = pytest.mark.unit
 
+import locale
 import os
+import re
 import tomllib
+from contextlib import contextmanager
 from pathlib import Path
 
 from manuscripta.data.emoji_map import EMOJI_MAP
@@ -47,6 +50,21 @@ def fix(tmp_path: Path, capsys, text: str) -> tuple[int, str, list[str]]:
         file.read_text(encoding="utf-8"),
         capsys.readouterr().out.splitlines(),
     )
+
+
+@contextmanager
+def c_locale(monkeypatch):
+    """The C locale for the block: its codec is ASCII, so a file read or
+    written with the locale default instead of UTF-8 cannot carry an
+    umlaut."""
+    saved = locale.setlocale(locale.LC_ALL)
+    monkeypatch.setenv("LC_ALL", "C")
+    monkeypatch.setenv("LANG", "C")
+    locale.setlocale(locale.LC_ALL, "C")
+    try:
+        yield
+    finally:
+        locale.setlocale(locale.LC_ALL, saved)
 
 
 # --- A description inside the rules -----------------------------------------
@@ -181,8 +199,18 @@ def test_a_comment_and_a_declaration_are_reported(tmp_path, capsys, written, nam
         ("<b id=x>Text</b>", "b"),
         ("<li hidden>Text</li>", "li"),
         ('<p\n  class="lead">Text</p>', "p"),
+        # only white space and the slash of <br/> are no attribute; a name is
+        # one whatever its letters
+        ("<b X>Text</b>", "b"),
     ],
-    ids=["double-quotes", "single-quotes", "no-quotes", "no-value", "next-line"],
+    ids=[
+        "double-quotes",
+        "single-quotes",
+        "no-quotes",
+        "no-value",
+        "next-line",
+        "one-capital-letter",
+    ],
 )
 def test_an_attribute_is_reported_with_its_tag(tmp_path, capsys, written, tag):
     status, report = check(tmp_path, capsys, f"<p>One.</p>\n{written}\n")
@@ -903,6 +931,151 @@ def test_a_file_that_cannot_be_written_is_nothing_converted(tmp_path, capsys):
     assert status == 2
     assert file.read_text(encoding="utf-8") == "<h1>Title</h1>\n"
     assert "cannot be written" in captured.err
+
+
+# --- What mutation testing asked for -------------------------------------------
+
+
+@pytest.mark.parametrize("code", [0x1F000, 0x1FAFF], ids=["first", "last"])
+def test_both_ends_of_the_pictograph_blocks_are_emojis(tmp_path, capsys, code):
+    """U+1F000 opens the block Mahjong Tiles and U+1FAFF closes Symbols and
+    Pictographs Extended-A; the range of the pictographs holds both ends."""
+    status, report = check(tmp_path, capsys, f"<p>One {chr(code)}</p>\n")
+
+    assert status == 1
+    assert report[0].startswith(f"emojis: U+{code:04X} ")
+
+
+@pytest.mark.parametrize(
+    ("before", "after"),
+    [
+        (
+            "<blockquote><b>Bold</b> first.</blockquote>\n",
+            "<p><i><b>Bold</b> first.</i></p>\n",
+        ),
+        (
+            "<blockquote><ul><li>One</li></ul>After.</blockquote>\n",
+            "<ul>\n<li>One</li>\n</ul>\n<p><i>After.</i></p>\n",
+        ),
+        (
+            "<blockquote><ul><li>One<ul><li>Inner</li></ul>after</li></ul>"
+            "</blockquote>\n",
+            "<ul>\n<li>One<ul>\n<li>Inner</li>\n</ul>\nafter</li>\n</ul>\n",
+        ),
+        (
+            "<blockquote><ul><li>Open</blockquote><blockquote>Next.</blockquote>\n",
+            "<ul>\n<li>Open<p><i>Next.</i></p>\n",
+        ),
+        (
+            "<blockquote>One.</blockquote>"
+            "<blockquote><ul><li>Two</li></ul></blockquote>\n",
+            "<p><i>One.</i></p>\n<ul>\n<li>Two</li>\n</ul>\n",
+        ),
+    ],
+    ids=[
+        "a-quote-that-begins-with-a-tag-inside-a-line",
+        "text-after-a-list-is-a-paragraph-of-the-quote-again",
+        "text-after-a-list-inside-an-item-stays-in-the-item",
+        "a-list-left-open-does-not-reach-into-the-next-quote",
+        "a-list-in-a-second-quote",
+    ],
+)
+def test_what_is_open_inside_a_quote(tmp_path, capsys, before, after):
+    """Inside a quote, text that stands in no list, item or heading is an
+    italic paragraph; the count of what is open there ends with the quote."""
+    status, written, _ = fix(tmp_path, capsys, before)
+
+    assert written == after
+    assert status == 0
+
+
+def test_the_description_is_read_as_utf_8_whatever_the_locale(
+    tmp_path, capsys, monkeypatch
+):
+    """Under LC_ALL=C the locale codec is ASCII and cannot carry the umlauts."""
+    file = description(tmp_path, "<p>Größe zählt.</p>\n")
+
+    with c_locale(monkeypatch):
+        status = main([str(file)])
+
+    assert status == 0
+    assert capsys.readouterr().out.splitlines()[-1].endswith("rules broken: 0")
+
+
+def test_the_conversion_writes_utf_8_whatever_the_locale(tmp_path, capsys, monkeypatch):
+    """Under LC_ALL=C the locale codec is ASCII and cannot carry the umlauts."""
+    file = description(tmp_path, "<p><strong>Größe</strong> zählt.</p>\n")
+
+    with c_locale(monkeypatch):
+        status = main(["--fix", str(file)])
+
+    assert status == 0
+    assert file.read_bytes() == "<p><b>Größe</b> zählt.</p>\n".encode("utf-8")
+
+
+# --- The help page -------------------------------------------------------------
+
+
+def help_output(monkeypatch, capsys) -> str:
+    """The --help page, rendered wide enough that no entry wraps."""
+    monkeypatch.setenv("COLUMNS", "200")
+    with pytest.raises(SystemExit) as exit_info:
+        main(["--help"])
+    assert exit_info.value.code == 0
+    return capsys.readouterr().out
+
+
+def option_help_text(help_out: str, flag: str) -> str:
+    """The help text argparse attached to the listing entry of ``flag`` (""
+    when the entry carries none)."""
+    sections = re.split(
+        r"^(?:positional arguments|options):$", help_out, maxsplit=1, flags=re.M
+    )
+    lines = sections[1].splitlines()
+    for i, line in enumerate(lines):
+        entry = line.strip()
+        if re.match(re.escape(flag) + r"(?=[\s,]|$)", entry):
+            parts = re.split(r"\s{2,}", entry, maxsplit=1)
+            if len(parts) > 1:
+                return parts[1]
+            # a wide invocation pushes its text onto a deeper-indented line;
+            # without text the next line is the next entry, indented alike
+            following = lines[i + 1] if i + 1 < len(lines) else ""
+            deeper = indentation(following) > indentation(line)
+            return following.strip() if deeper else ""
+    raise AssertionError(f"{flag} is not listed")
+
+
+def indentation(line: str) -> int:
+    return len(line) - len(line.lstrip())
+
+
+# Each row: an argument whose --help entry must carry some help text; what the
+# text says is not asserted (TESTING.md §14.8.1)
+OPTIONS_WITH_HELP = [
+    pytest.param("file", id="file"),
+    pytest.param("--check", id="check"),
+    pytest.param("--fix", id="fix"),
+    pytest.param("--dashes", id="dashes"),
+]
+
+
+@pytest.mark.parametrize("flag", OPTIONS_WITH_HELP)
+def test_every_option_has_help_text(flag, monkeypatch, capsys):
+    assert option_help_text(help_output(monkeypatch, capsys), flag) != ""
+
+
+def test_help_has_a_description_paragraph(monkeypatch, capsys):
+    out = help_output(monkeypatch, capsys)
+    paragraphs = [p.strip() for p in out.split("\n\n") if p.strip()]
+    assert not paragraphs[1].startswith(("positional arguments:", "options:"))
+
+
+def test_the_usage_names_the_command(monkeypatch, capsys):
+    """The usage names the command as it is installed, whatever program
+    started it; under pytest that program is another."""
+    out = help_output(monkeypatch, capsys)
+    assert out.startswith("usage: manuscripta-kdp-description ")
 
 
 # --- The command -------------------------------------------------------------
