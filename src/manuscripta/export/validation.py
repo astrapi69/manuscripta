@@ -181,10 +181,10 @@ def validate_html(html_path: str) -> int:
             print(f"⚠️  HTML file is empty: {html_path}")
             return 1
 
-        # Optional: einfache Syntaxprüfung mit eingebauten Mitteln
-        # (ohne externe Abhängigkeiten)
+        # Optional: a simple syntax check with built-in means
+        # (no external dependencies)
         with open(html_path, "r", encoding="utf-8") as f:
-            content = f.read(1024)  # Nur Anfang prüfen
+            content = f.read(1024)  # check the beginning only
         if "<html" not in content.lower():
             print(f"⚠️  HTML file may be malformed (no <html tag found): {html_path}")
             return 1

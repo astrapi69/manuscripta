@@ -426,7 +426,7 @@ def ask_confirm(prompt: str, default: bool = False) -> bool:
                 return True
             if raw in no_vals:
                 return False
-            print(f"  Bitte y/n eingeben (erkannt: {yes_vals + no_vals}).")
+            print(f"  Please answer y or n (accepted: {yes_vals + no_vals}).")
 
 
 def ask_choice(prompt: str, choices: List[str], default: Optional[str] = None) -> str:
@@ -453,12 +453,12 @@ def ask_choice(prompt: str, choices: List[str], default: Optional[str] = None) -
                 idx = int(ans) - 1
                 if 0 <= idx < len(choices):
                     return choices[idx]
-                print(f"  Nummer muss zwischen 1 und {len(choices)} liegen.")
+                print(f"  The number must be between 1 and {len(choices)}.")
             except ValueError:
                 if ans in choices:
                     return ans
                 print(
-                    f"  Ungueltige Eingabe. Bitte Zahl (1-{len(choices)}) oder exakten Text eingeben."
+                    f"  Invalid input. Enter a number (1-{len(choices)}) or the exact text."
                 )
 
 
@@ -469,11 +469,11 @@ def ask_int(prompt: str, default: int, minimum: int = 0) -> int:
         try:
             value = int(raw)
             if value < minimum:
-                print(f"  Wert muss mindestens {minimum} sein.")
+                print(f"  The value must be at least {minimum}.")
                 continue
             return value
         except ValueError:
-            print(f"  Ungueltige Eingabe: '{raw}' ist keine Zahl.")
+            print(f"  Invalid input: '{raw}' is not a number.")
 
 
 def build_parser() -> argparse.ArgumentParser:
