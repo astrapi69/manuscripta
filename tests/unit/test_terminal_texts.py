@@ -1,10 +1,15 @@
-"""What three commands tell the person at the terminal, word for word.
+"""What three commands tell the person at the terminal.
 
 ``manuscripta-tag`` asks again after an answer it cannot use,
 ``manuscripta-export-comic`` reports what it wrote, and both it and
-``normalize-toc`` describe their options under ``--help``. Each test reads the
-text as the person does and compares it with a literal. The texts are
-English, as the code and the docs are, whatever language a book is in.
+``normalize-toc`` describe their options under ``--help``. The texts are
+English, as the code and the docs are, whatever language a book is in; they
+were German up to 0.14.0.
+
+The questions and the reports are compared with a literal, as the person
+reads them. The wording under ``--help`` is not pinned (docs/TESTING.md
+§14.8.1 leaves it free): those tests hold only that the German sentences of
+0.14.0 are gone.
 """
 
 import pytest
@@ -20,23 +25,23 @@ import manuscripta.project.tag_message as tag_message
 
 CHOICES = ["Alpha", "Beta", "Gamma"]
 
-# Each sentence stands in what ``manuscripta-export-comic --help`` prints
-COMIC_HELP = [
-    "📚 Combine a comic's HTML chapters and optionally export a PDF",
-    "Path to the chapter directory",
-    "Target HTML file",
-    "Target PDF file (when --pdf is used)",
-    "Path to the CSS file",
-    "Title of the page",
-    "Language of the page (lang attribute)",
-    "Also create a PDF with Pandoc",
+# What ``manuscripta-export-comic --help`` said up to 0.14.0
+COMIC_HELP_ONCE = [
+    "Comic HTML-Kapitel kombinieren und optional als PDF exportieren",
+    "Pfad zum Kapitelverzeichnis",
+    "Ziel-HTML-Datei",
+    "Ziel-PDF-Datei (wenn --pdf verwendet wird)",
+    "Pfad zur CSS-Datei",
+    "Titel der Seite",
+    "Sprache der Seite (lang-Attribut)",
+    "Auch ein PDF mit Pandoc erzeugen",
 ]
 
-# Each sentence stands in what ``normalize-toc --help`` prints
-TOC_HELP = [
-    "Path to the TOC file",
-    "Turn links into plain anchors OR replace only the file extensions",
-    "Target extension for mode=replace-ext",
+# What ``normalize-toc --help`` said up to 0.14.0
+TOC_HELP_ONCE = [
+    "Pfad zur TOC-Datei",
+    "Links zu reinen Ankern machen ODER nur Dateiendungen ersetzen",
+    "Ziel-Endung, wenn mode=replace-ext",
 ]
 
 
@@ -58,7 +63,9 @@ def help_text(run, monkeypatch, capsys) -> str:
     with pytest.raises(SystemExit) as stop:
         run()
     assert stop.value.code == 0
-    return capsys.readouterr().out
+    printed = capsys.readouterr().out
+    assert printed.startswith("usage: ")
+    return printed
 
 
 def comic_export(tmp_path: Path, *more: str) -> int:
@@ -112,18 +119,23 @@ def test_number_asks_again_below_the_minimum_and_after_a_text(typed, capsys):
     ]
 
 
-# manuscripta-export-comic and normalize-toc: the options under --help
+# manuscripta-export-comic and normalize-toc: no German under --help
 
 
-@pytest.mark.parametrize("sentence", COMIC_HELP)
-def test_comic_export_describes_itself_and_its_options(sentence, monkeypatch, capsys):
-    assert sentence in help_text(lambda: comic.main(["--help"]), monkeypatch, capsys)
+@pytest.mark.parametrize("german", COMIC_HELP_ONCE)
+def test_comic_export_help_holds_none_of_its_german_sentences(
+    german, monkeypatch, capsys
+):
+    printed = help_text(lambda: comic.main(["--help"]), monkeypatch, capsys)
+    assert german not in printed
 
 
-@pytest.mark.parametrize("sentence", TOC_HELP)
-def test_normalize_toc_describes_its_options(sentence, monkeypatch, capsys):
+@pytest.mark.parametrize("german", TOC_HELP_ONCE)
+def test_normalize_toc_help_holds_none_of_its_german_sentences(
+    german, monkeypatch, capsys
+):
     monkeypatch.setattr("sys.argv", ["normalize-toc", "--help"])
-    assert sentence in help_text(normalize_toc.main, monkeypatch, capsys)
+    assert german not in help_text(normalize_toc.main, monkeypatch, capsys)
 
 
 # manuscripta-export-comic: what it reports
