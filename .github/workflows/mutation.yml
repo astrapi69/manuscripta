@@ -82,6 +82,29 @@ jobs:
           # Save threshold output for the audit file step.
           mv threshold-report.txt /tmp/mutation-threshold-report.txt
 
+      - name: Survivor diffs of the new modules (scratch run)
+        if: always()
+        run: |
+          poetry run mutmut results 2>/dev/null \
+            | grep -E "apply_edits|kdp_description|check_translation" > /tmp/survivors.txt || true
+          wc -l /tmp/survivors.txt
+          sed -E "s/^ *([^:]+):.*/\1/" /tmp/survivors.txt > /tmp/survivor-names.txt
+          while IFS= read -r name; do
+            echo "=== $name"
+            poetry run mutmut show "$name" 2>&1
+          done < /tmp/survivor-names.txt > /tmp/survivor-diffs.txt
+          wc -l /tmp/survivor-diffs.txt
+
+      - name: Keep the survivor diffs (scratch run)
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: survivor-diffs
+          path: |
+            /tmp/survivors.txt
+            /tmp/survivor-diffs.txt
+            /tmp/mutation-threshold-report.txt
+
       - name: Write the mutation context (awesome-well-tested docs/mutation-context.md)
         # The context that makes the score comparable: tool and version, scope, the
         # full result breakdown, the equivalent count, mutmut's own score and the
