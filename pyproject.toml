@@ -127,6 +127,7 @@ convert-paths-to-relative = "manuscripta.paths.to_relative:main"
 print-version-build = "manuscripta.export.print_version:main"
 strip-links = "manuscripta.markdown.strip_links:main"
 normalize-toc = "manuscripta.markdown.normalize_toc:main"
+manuscripta-apply-edits = "manuscripta.markdown.apply_edits:main"
 
 # --- Print interior from the EPUB (extra "print") ---
 manuscripta-print-pdf = "manuscripta.export.print_pdf:main"
