@@ -380,13 +380,41 @@ fit, 2 no list to apply or no root.
 
 ### Project Management
 
-| Command                  | Description                  |
-|--------------------------|------------------------------|
-| `manuscripta-init`       | Initialize new book project  |
-| `create-chapters`        | Create chapter files         |
-| `reorder-chapters`       | Reorder and rename chapters  |
-| `update-metadata-values` | Update metadata values       |
-| `manuscripta-tag`        | Generate release tag message |
+| Command                       | Description                                   |
+|-------------------------------|-----------------------------------------------|
+| `manuscripta-init`            | Initialize new book project                   |
+| `create-chapters`             | Create chapter files                          |
+| `reorder-chapters`            | Reorder and rename chapters                   |
+| `update-metadata-values`      | Update metadata values                        |
+| `manuscripta-tag`             | Generate release tag message                  |
+| `manuscripta-kdp-description` | Check or convert the book description for KDP |
+
+`manuscripta-kdp-description` checks `config/book-description.html`, or the file it is given,
+against what KDP takes in a book description, and `--fix` converts it in place. The rules come from
+KDP's help page [Supported HTML for Book Description](https://kdp.amazon.com/en_US/help/topic/G201189630)
+and from descriptions KDP refused, as a whole and not only the offending part:
+
+| Rule                           | What breaks it                                                        |
+|--------------------------------|-----------------------------------------------------------------------|
+| Tags                           | a tag other than `br`, `p`, `b`, `em`, `i`, `u`, `h4`, `h5`, `h6`, `ol`, `ul`, `li`; a comment |
+| Attributes                     | any attribute                                                         |
+| Angle brackets                 | one that opens no tag: `<>`, `<<`, `>>`, `< text`                     |
+| Emojis                         | any emoji; a symbol such as U+2713 CHECK MARK is none                 |
+| Characters that cannot be seen | control and format characters such as U+200B ZERO WIDTH SPACE         |
+| Length                         | more than 4,000 characters, counted with the tags and the white space |
+
+The check prints one line per broken rule with the lines of the file and ends with exit status 1; a
+description inside the rules ends with 0. `--dashes` also reports en and em dashes, which KDP takes
+and a house style may not.
+
+`--fix` keeps what a reader sees: `h1` to `h3` become `h4`, `strong` becomes `b`, the text of a
+`blockquote` becomes italic paragraphs, `hr` is dropped, `a` is reduced to its text, attributes and
+comments are removed, an emoji of the bundled map becomes its symbol, characters that cannot be
+seen and empty brackets are removed, white space is collapsed and every block stands on its own
+line. What needs a decision stays and is reported: another tag, an emoji the map does not know, a
+bracket that opens no tag, a description that is too long, and dashes. Exit status 2 means that
+nothing was checked: no file at the path, a file that is no UTF-8 text or cannot be written, an
+empty description, or one the conversion would leave empty.
 
 ### Utilities
 
@@ -408,7 +436,7 @@ manuscripta/
   markdown/      # Markdown processing (quotes, links, emojis, TOC, reviewed edits)
   paths/         # Path conversion (absolute/relative, image tags)
   images/        # Image conversion, generation, injection
-  project/       # Project init, chapters, metadata, tagging
+  project/       # Project init, chapters, metadata, tagging, KDP description
   config/        # Config file loading
   enums/         # Book type enum
   utils/         # Pandoc batch, git cache, bulk operations

@@ -136,6 +136,9 @@ manuscripta-check-margins = "manuscripta.export.check_margins:main"
 # --- Outside links of the EPUB ---
 manuscripta-check-links = "manuscripta.export.check_links:main"
 
+# --- The book description for KDP ---
+manuscripta-kdp-description = "manuscripta.project.kdp_description:main"
+
 # --- Covers: the e-book cover and the KDP print covers ---
 manuscripta-cover = "manuscripta.cover.make:main"
 manuscripta-hardcover-size = "manuscripta.cover.hardcover_size:main"
