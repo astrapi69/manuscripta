@@ -9,6 +9,7 @@ import pytest
 
 pytestmark = pytest.mark.unit
 
+import os
 import subprocess
 import tomllib
 from pathlib import Path
@@ -747,6 +748,18 @@ def test_a_file_that_is_not_utf_8(tmp_path, monkeypatch, capsys, folder, where):
     assert capsys.readouterr().err == f"{PREFIX}{where} is not UTF-8\n"
 
 
+@pytest.mark.skipif(os.geteuid() == 0, reason="root reads a file without the right")
+@pytest.mark.parametrize(
+    "folder", ["manuscript", "de"], ids=["translation", "original"]
+)
+def test_a_file_that_cannot_be_read(tmp_path, monkeypatch, folder):
+    editions(tmp_path, monkeypatch, "Eins.\n", "One.\n")
+    (tmp_path / folder / NAME).chmod(0)
+
+    with pytest.raises(PermissionError):
+        main(["--source-dir", "de"])
+
+
 @pytest.mark.parametrize(
     "options",
     [[], ["--source-dir", "de", "--source-ref", "main"]],
@@ -852,6 +865,31 @@ def test_a_named_file_at_a_ref(tmp_path, monkeypatch, capsys):
     assert capsys.readouterr().out == (
         "files compared with original: 1, with differences: 0\n"
     )
+
+
+@pytest.mark.parametrize("detour", [False, True], ids=["absolute", "with-a-detour"])
+def test_a_root_that_git_names_otherwise(tmp_path, monkeypatch, detour):
+    book = repository(
+        tmp_path, {"manuscript/a.md": "Eins: 1.\n"}, {"manuscript/a.md": "One: 1.\n"}
+    )
+    monkeypatch.chdir(book)
+    root = "manuscript/../manuscript" if detour else str(book / "manuscript")
+
+    with pytest.raises(ValueError):
+        main(["--source-ref", "original", "--root", root])
+
+
+def test_a_named_file_below_an_absolute_root(tmp_path, monkeypatch, capsys):
+    book = repository(
+        tmp_path, {"manuscript/a.md": "Eins: 1.\n"}, {"manuscript/a.md": "One: 1.\n"}
+    )
+    monkeypatch.chdir(book)
+
+    assert (
+        main(["--source-ref", "original", "--root", str(book / "manuscript"), "a.md"])
+        == 2
+    )
+    assert capsys.readouterr().err == f"{PREFIX}a.md: no original in original\n"
 
 
 @pytest.mark.parametrize(
