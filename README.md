@@ -307,6 +307,7 @@ language: de
 | `replace-emojis`           | Replace emojis in markdown     |
 | `strip-links`              | Strip links from markdown      |
 | `normalize-toc`            | Normalize TOC links            |
+| `manuscripta-apply-edits`  | Apply a reviewed list of edits |
 
 `fix-german-quotes` converts straight double quotes `"..."` and English typographic quotes
 (`“...”`, `‘...’`) to German `„...“` and `‚...‘`. Straight single quotes `'` are left alone on
@@ -333,6 +334,15 @@ except where the mark is markup or no punctuation: URLs, times (`10:30`), footno
 commands take the same arguments (`--dry-run`, `--pattern`, `--backup` / `--no-backup`, a file or a
 directory). A changed file gets a `.bak` copy next to it unless Git tracks the file, where the copy
 is redundant; `--backup` forces the copy and `--no-backup` skips it.
+
+`manuscripta-apply-edits EDITS.json` applies a reviewed list of replacements, a JSON list of
+`{"file": ..., "old": ..., "new": ...}` objects with an optional `"count"` (default 1); other keys,
+such as a note on the reason, are ignored. Each old text has to stand in its file exactly that often
+when its turn comes, and the edits of one file apply in the order of the list. When one edit does
+not fit, the command lists every edit that does not fit and writes no file, so a list is applied
+whole or not at all. `--root DIR` names the folder the paths start from (default: the current
+directory), `--check` reports without writing. Exit codes: 0 every edit fits, 1 an edit does not
+fit, 2 no list to apply or no root.
 
 ### Path Tools
 
@@ -377,7 +387,7 @@ manuscripta/
   audiobook/     # TTS-based audiobook generation
     tts/         # Pluggable TTS backends (Edge, gTTS, pyttsx3, ElevenLabs)
   translation/   # DeepL and LMStudio translation
-  markdown/      # Markdown processing (quotes, links, emojis, TOC)
+  markdown/      # Markdown processing (quotes, links, emojis, TOC, reviewed edits)
   paths/         # Path conversion (absolute/relative, image tags)
   images/        # Image conversion, generation, injection
   project/       # Project init, chapters, metadata, tagging
