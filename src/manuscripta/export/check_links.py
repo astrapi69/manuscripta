@@ -18,7 +18,9 @@ answer 403 or 429 for pages a reader opens without trouble, and a check that
 fails on live pages gets switched off.
 
 The command prints one line per target, with its verdict, the answer, where
-a redirect led and the documents that link to it, then the counts.
+a redirect led and the documents that link to it, then the counts. The
+address a redirect led to is printed without its query, which a server may
+have signed for the one request; ``?...`` marks a query that was left out.
 
 Usage::
 
@@ -44,7 +46,7 @@ from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Sequence
-from urllib.parse import urldefrag, urlsplit
+from urllib.parse import urldefrag, urlsplit, urlunsplit
 
 import requests
 
@@ -57,6 +59,7 @@ UNVERIFIED = "unverified"
 EXIT_NO_DEAD_LINK = 0
 EXIT_DEAD_LINK = 1
 EXIT_NOTHING_CHECKED = 2
+QUERY_LEFT_OUT = "?..."
 
 DEFAULT_TIMEOUT = 20.0
 USER_AGENT = "manuscripta-check-links"
@@ -72,7 +75,8 @@ class Answer:
     """What came back for one link target.
 
     ``answered`` says whether a server answered with a status at all;
-    ``moved_to`` is where redirects led, when that is another address.
+    ``moved_to`` is where redirects led, when that is another address,
+    without its query and fragment.
     """
 
     verdict: str
@@ -142,6 +146,18 @@ def resolve(host: str) -> Answer | None:
     return None
 
 
+def without_query(address: str) -> str:
+    """An address without its query and fragment.
+
+    A redirect can lead to an address that is signed for the one request,
+    with the id of a key and a signature in its query, and a report is kept.
+    A query that was left out is marked with ``?...``.
+    """
+    parts = urlsplit(address)
+    bare = urlunsplit((parts.scheme, parts.netloc, parts.path, "", ""))
+    return f"{bare}{QUERY_LEFT_OUT}" if parts.query else bare
+
+
 def ask(target: str, timeout: float = DEFAULT_TIMEOUT) -> Answer:
     """Fetch one link target and judge what comes back."""
     unresolved = resolve(urlsplit(target).hostname or "")
@@ -161,7 +177,7 @@ def ask(target: str, timeout: float = DEFAULT_TIMEOUT) -> Answer:
         return Answer(UNVERIFIED, type(error).__name__, answered=False)
     status, final = response.status_code, response.url
     response.close()
-    moved_to = final if urldefrag(final).url != target else ""
+    moved_to = without_query(final) if urldefrag(final).url != target else ""
     return Answer(judge(status), str(status), answered=True, moved_to=moved_to)
 
 

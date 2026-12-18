@@ -226,6 +226,71 @@ def test_ask_names_where_a_redirect_led(monkeypatch):
     )
 
 
+SIGNED = "https://files.example.net/report.pdf?X-Signature=abc123&Expires=60#page=2"
+
+
+def test_ask_names_the_address_a_redirect_led_to_without_its_query(monkeypatch):
+    fetching(monkeypatch, Response(200, SIGNED))
+
+    assert ask(TWICE) == Answer(
+        OK, "200", answered=True, moved_to="https://files.example.net/report.pdf?..."
+    )
+
+
+@pytest.mark.parametrize(
+    ("led_to", "named"),
+    [
+        pytest.param(
+            "https://example.org/new-home",
+            "https://example.org/new-home",
+            id="no query",
+        ),
+        pytest.param(
+            "https://example.org/new-home#part",
+            "https://example.org/new-home",
+            id="a fragment",
+        ),
+        pytest.param(
+            "https://example.org:8443/x?id=5",
+            "https://example.org:8443/x?...",
+            id="a short query and a port",
+        ),
+        pytest.param("https://example.org", "https://example.org", id="no path"),
+        pytest.param(
+            f"{TWICE}?utm_source=book",
+            f"{TWICE}?...",
+            id="the target with a query added",
+        ),
+    ],
+)
+def test_ask_names_a_redirect_address_up_to_its_path(monkeypatch, led_to, named):
+    fetching(monkeypatch, Response(200, led_to))
+
+    assert ask(TWICE).moved_to == named
+
+
+def test_a_fragment_alone_is_no_redirect(monkeypatch):
+    fetching(monkeypatch, Response(200, f"{TWICE}#part"))
+
+    assert ask(TWICE).moved_to == ""
+
+
+def test_the_report_prints_the_address_a_redirect_led_to_without_its_query(
+    tmp_path, monkeypatch, capsys
+):
+    fetching(monkeypatch, Response(200, SIGNED))
+
+    main([str(book(tmp_path))])
+    out = capsys.readouterr().out
+
+    assert (
+        f"200  {TWICE} -> https://files.example.net/report.pdf?...  "
+        "(ch001.xhtml, ch002.xhtml)\n"
+    ) in out
+    assert "X-Signature" not in out
+    assert "Expires" not in out
+
+
 def test_no_answer_in_time_is_unverified(monkeypatch):
     fetching(monkeypatch, requests.exceptions.ReadTimeout("slow"))
 
