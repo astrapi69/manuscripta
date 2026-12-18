@@ -133,6 +133,9 @@ manuscripta-apply-edits = "manuscripta.markdown.apply_edits:main"
 manuscripta-print-pdf = "manuscripta.export.print_pdf:main"
 manuscripta-check-margins = "manuscripta.export.check_margins:main"
 
+# --- Outside links of the EPUB ---
+manuscripta-check-links = "manuscripta.export.check_links:main"
+
 # --- Covers: the e-book cover and the KDP print covers ---
 manuscripta-cover = "manuscripta.cover.make:main"
 manuscripta-hardcover-size = "manuscripta.cover.hardcover_size:main"

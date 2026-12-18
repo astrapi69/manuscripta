@@ -212,6 +212,24 @@ This route needs none of the print-only sources of the LaTeX print build:
   headings with the real page numbers of the PDF; `toc-print.md` can stay empty for a book whose
   section order names it.
 
+### Outside links of the e-book
+
+`manuscripta-check-links output/my-book_ebook.epub` fetches every `http` and `https` link target of
+the EPUB once, redirects followed and the fragment after `#` left off, and prints one line per
+target: the verdict, the answer, where a redirect led, and the documents that link to it.
+
+| Verdict      | Answer                                                                 |
+|--------------|------------------------------------------------------------------------|
+| `ok`         | 200 to 299                                                             |
+| `dead`       | 404, 410, or a host name that does not resolve                         |
+| `unverified` | everything else: 401, 403, 429, 5xx, no answer in time, no connection  |
+
+A dead link fails the command (exit status 1). An unverified one is listed and counted and fails it
+only with `--strict`, since servers that refuse automated clients answer 403 or 429 for pages a
+reader opens without trouble. `--timeout SECONDS` sets how long a server may take (default 20). Exit
+status 2 means that nothing was checked: no EPUB at the path, a file that is no EPUB, or links but
+no server that answered, as on a machine without a network.
+
 ### Covers for the e-book and KDP
 
 The e-book cover and the print covers are set on one background image, from the root of the book:
