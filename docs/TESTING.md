@@ -934,13 +934,14 @@ this section is the consumer-facing how-to.
 Mutation runs over **CORE pure-logic modules only**, and only over
 modules that are **not currently tracked as coverage debt** in §12.
 
-The twenty-four modules currently in scope (seven at the start of Phase 4b;
+The twenty-five modules currently in scope (seven at the start of Phase 4b;
 `audiobook/tts/retry.py` was removed during Pass 2 — see §14.8.3; five
 debt graduates joined on 2026-10-16, three more after their survivor
 triage the same day, the last five debt modules in round 3, the two
 remaining eligible CORE modules, `links_to_plain` and `strip_links`, on
-2026-10-17, and the three CORE modules that 0.14.0 and 0.15.0 brought,
-`apply_edits`, `kdp_description` and `check_translation`, on 2026-12-18):
+2026-10-17, the three CORE modules that 0.14.0 and 0.15.0 brought,
+`apply_edits`, `kdp_description` and `check_translation`, on 2026-12-18,
+and `check_links`, the fourth module of 0.14.0, on 2026-12-22):
 
 | Module | Threshold | Why qualifies |
 |---|---:|---|
@@ -968,14 +969,16 @@ remaining eligible CORE modules, `links_to_plain` and `strip_links`, on
 | `src/manuscripta/markdown/apply_edits.py` | 85 % | a reviewed list of replacements applied to files, with an argparse front; entered 2026-12-18 (85.0 % on entry, 100 % after triage) |
 | `src/manuscripta/project/kdp_description.py` | 85 % | check and conversion of a book description to what KDP takes; entered 2026-12-18 (88.6 % on entry, 99.4 % after triage; three C-class survivors on which characters are white space, see the 2026-12-18 audit) |
 | `src/manuscripta/translation/check_translation.py` | 85 % | comparison of a translated edition with its original; entered 2026-12-18 (87.2 % on entry, 99.8 % after triage; one C-class survivor on inline code that touches a bare URL, see the 2026-12-18 audit) |
+| `src/manuscripta/export/check_links.py` | 85 % | the outside links of an EPUB, each fetched once and judged, with an argparse front; its tests replace the name lookup and the fetch, and 19 of its 233 mutants sit on those two calls; entered 2026-12-22 (85.3 % on entry, 100 % after triage, see the 2026-12-22 audit) |
 
-The whole scope is 7083 mutants on 2026-12-18 (5819 without the three
-modules of that day). Its mutmut step took about nine minutes in two
-dispatched runs of the nightly workflow on a GitHub-hosted runner
-(8 min 52 s and 9 min 3 s, mutmut 3.5.0), well inside the 45-minute
-nightly budget; on 2026-10-17 the scope of that day, about 5700
-mutants, ran in about five minutes locally (22 to 72 mutants/s
-depending on load).
+The whole scope is 7316 mutants on 2026-12-22 (7083 without
+`check_links`, 5819 without the three modules of 2026-12-18). Its
+mutmut step took seven to nine minutes in the dispatched runs of the
+nightly workflow on a GitHub-hosted runner (8 min 52 s and 9 min 3 s
+on 2026-12-18, 6 min 55 s, 8 min 32 s and 8 min 50 s on 2026-12-22,
+mutmut 3.5.0), well inside the 45-minute nightly budget; on 2026-10-17
+the scope of that day, about 5700 mutants, ran in about five minutes
+locally (22 to 72 mutants/s depending on load).
 
 The thresholds live in `[tool.manuscripta.mutation_thresholds]` in
 `pyproject.toml` (single source of truth).

@@ -8,9 +8,14 @@ import pytest
 
 pytestmark = pytest.mark.unit
 
+import io
+import locale
+import re
 import socket
+import sys
 import tomllib
 import zipfile
+from contextlib import contextmanager
 from pathlib import Path
 
 import requests
@@ -24,6 +29,7 @@ from manuscripta.export.check_links import (
     USER_AGENT,
     Answer,
     ask,
+    check,
     judge,
     main,
     outside_links,
@@ -93,6 +99,20 @@ def answering(monkeypatch, **verdicts: Answer) -> Asked:
     return asked
 
 
+@contextmanager
+def c_locale(monkeypatch):
+    """The C locale for the block: its codec is ASCII, so a file read with
+    the locale default instead of UTF-8 cannot carry an umlaut."""
+    saved = locale.setlocale(locale.LC_ALL)
+    monkeypatch.setenv("LC_ALL", "C")
+    monkeypatch.setenv("LANG", "C")
+    locale.setlocale(locale.LC_ALL, "C")
+    try:
+        yield
+    finally:
+        locale.setlocale(locale.LC_ALL, saved)
+
+
 # --- the links of the EPUB ---------------------------------------------------
 
 
@@ -114,6 +134,36 @@ def test_a_document_that_links_twice_to_a_target_is_named_once(tmp_path):
     )
 
     assert outside_links(root)[TWICE] == ["ch001.xhtml", "ch002.xhtml"]
+
+
+def test_an_outside_link_after_a_link_of_another_kind_is_read(tmp_path):
+    """A link by mail or into the book is passed over; the document does
+    not end there."""
+    root = make_epub(tmp_path / "unpacked")
+    (root / "EPUB" / "text" / "ch002.xhtml").write_text(
+        xhtml(
+            '<p><a href="mailto:author@example.org">mail</a> '
+            '<a href="ch001.xhtml#vorwort">back</a> '
+            f'<a href="{PLAIN_HTTP}">plain http</a></p>'
+        ),
+        encoding="utf-8",
+    )
+
+    assert outside_links(root)[PLAIN_HTTP] == ["ch002.xhtml"]
+
+
+def test_the_documents_are_read_as_utf_8_whatever_the_locale(tmp_path, monkeypatch):
+    """Under LC_ALL=C the locale codec is ASCII and cannot carry the umlaut."""
+    root = make_epub(tmp_path / "unpacked")
+    (root / "EPUB" / "text" / "ch002.xhtml").write_text(
+        xhtml(f'<p><a href="{PLAIN_HTTP}">die alte Größe</a></p>'),
+        encoding="utf-8",
+    )
+
+    with c_locale(monkeypatch):
+        links = outside_links(root)
+
+    assert links[PLAIN_HTTP] == ["ch002.xhtml"]
 
 
 # --- the verdict -------------------------------------------------------------
@@ -157,11 +207,12 @@ class Response:
 
 class Fetched:
     """Stands in for ``requests.get``: returns a response or raises, and
-    records each call."""
+    records each call. ``lookups`` holds what the name lookup was asked."""
 
     def __init__(self, result):
         self.result = result
         self.calls: list[tuple[str, dict]] = []
+        self.lookups: list[tuple[object, object]] = []
 
     def __call__(self, url, **kwargs):
         self.calls.append((url, kwargs))
@@ -174,6 +225,7 @@ def fetching(monkeypatch, result, lookup_error: Exception | None = None) -> Fetc
     """Replace ``requests.get`` and the name lookup of the module."""
 
     def lookup(host, port):
+        fetched.lookups.append((host, port))
         if lookup_error is not None:
             raise lookup_error
         return []
@@ -335,6 +387,82 @@ def test_a_name_lookup_that_failed_is_unverified_not_dead(monkeypatch):
     assert fetched.calls == []
 
 
+def test_a_host_name_that_cannot_be_encoded_is_unverified(monkeypatch):
+    fetched = fetching(
+        monkeypatch,
+        Response(200, TWICE),
+        lookup_error=UnicodeError("label empty or too long"),
+    )
+
+    assert ask(TWICE) == Answer(
+        UNVERIFIED, "the host name cannot be encoded", answered=False
+    )
+    assert fetched.calls == []
+
+
+WITH_PORT = "https://www.example.org:8443/x"
+NO_HOST = "https:///x"
+
+
+def test_ask_looks_up_the_host_name_of_the_target(monkeypatch):
+    """The name alone: no scheme, no port, no path."""
+    fetched = fetching(monkeypatch, Response(200, WITH_PORT))
+
+    ask(WITH_PORT)
+
+    assert fetched.lookups == [("www.example.org", None)]
+
+
+def test_a_target_without_a_host_name_is_looked_up_under_the_empty_name(
+    monkeypatch,
+):
+    """Under the empty name, which is a name: not under None, and not under
+    a name that was made up."""
+    fetched = fetching(
+        monkeypatch,
+        Response(200, NO_HOST),
+        lookup_error=socket.gaierror(socket.EAI_NONAME, "Name or service not known"),
+    )
+
+    assert ask(NO_HOST) == NO_SUCH_HOST
+    assert fetched.lookups == [("", None)]
+    assert fetched.calls == []
+
+
+# --- the report as it is written ---------------------------------------------
+
+
+class Flushes(io.StringIO):
+    """A stream that keeps what it held at each flush."""
+
+    def __init__(self):
+        super().__init__()
+        self.flushed: list[str] = []
+
+    def flush(self) -> None:
+        self.flushed.append(self.getvalue())
+        super().flush()
+
+
+def test_the_line_of_a_target_is_out_before_the_next_target_is_fetched(monkeypatch):
+    """A fetch can take as long as the timeout; the lines before it are
+    flushed, not kept in a buffer until the end."""
+    stream = Flushes()
+    monkeypatch.setattr(sys, "stdout", stream)
+    seen: list[list[str]] = []
+
+    def fetch(target: str) -> Answer:
+        seen.append(list(stream.flushed))
+        return FINE
+
+    check({TWICE: ["ch001.xhtml"], PLAIN_HTTP: ["ch002.xhtml"]}, fetch)
+
+    first = f"ok          200  {PLAIN_HTTP}  (ch002.xhtml)\n"
+    second = f"ok          200  {TWICE}  (ch001.xhtml)\n"
+    assert seen == [[], [first]]
+    assert stream.flushed == [first, first + second]
+
+
 # --- the command -------------------------------------------------------------
 
 
@@ -476,6 +604,81 @@ def test_an_archive_without_the_epub_container_means_nothing_was_checked(
 
     assert code == 2
     assert "is no EPUB that can be read" in capsys.readouterr().err
+
+
+# --- the help page -----------------------------------------------------------
+
+
+def help_output(monkeypatch, capsys) -> str:
+    """The --help page, rendered wide enough that no entry wraps."""
+    monkeypatch.setenv("COLUMNS", "200")
+    with pytest.raises(SystemExit) as exit_info:
+        main(["--help"])
+    assert exit_info.value.code == 0
+    return capsys.readouterr().out
+
+
+def option_help_text(help_out: str, flag: str) -> str:
+    """The help text argparse attached to the listing entry of ``flag`` (""
+    when the entry carries none)."""
+    sections = re.split(
+        r"^(?:positional arguments|options):$", help_out, maxsplit=1, flags=re.M
+    )
+    lines = sections[1].splitlines()
+    for i, line in enumerate(lines):
+        entry = line.strip()
+        if re.match(re.escape(flag) + r"(?=[\s,]|$)", entry):
+            parts = re.split(r"\s{2,}", entry, maxsplit=1)
+            if len(parts) > 1:
+                return parts[1]
+            # a wide invocation pushes its text onto a deeper-indented line;
+            # without text the next line is the next entry, indented alike
+            following = lines[i + 1] if i + 1 < len(lines) else ""
+            deeper = indentation(following) > indentation(line)
+            return following.strip() if deeper else ""
+    raise AssertionError(f"{flag} is not listed")
+
+
+def indentation(line: str) -> int:
+    return len(line) - len(line.lstrip())
+
+
+# Each row: an option whose --help entry must carry some help text; what the
+# text says is not asserted (TESTING.md §14.8.1)
+OPTIONS_WITH_HELP = [
+    pytest.param("--timeout", id="timeout"),
+    pytest.param("--strict", id="strict"),
+]
+
+
+@pytest.mark.parametrize("flag", OPTIONS_WITH_HELP)
+def test_every_option_has_help_text(flag, monkeypatch, capsys):
+    assert option_help_text(help_output(monkeypatch, capsys), flag) != ""
+
+
+def test_the_epub_has_help_text(monkeypatch, capsys):
+    """The one positional argument, under whatever name the page shows it."""
+    out = help_output(monkeypatch, capsys)
+    listing = out.split("positional arguments:\n", 1)[1].split("\n\n", 1)[0]
+    shown_as = listing.split()[0]
+
+    assert option_help_text(out, shown_as) != ""
+
+
+def test_help_has_a_description_paragraph(monkeypatch, capsys):
+    out = help_output(monkeypatch, capsys)
+    paragraphs = [p.strip() for p in out.split("\n\n") if p.strip()]
+    assert not paragraphs[1].startswith(("positional arguments:", "options:"))
+
+
+def test_the_usage_names_the_command(monkeypatch, capsys):
+    """The usage names the command as it is installed, whatever program
+    started it; under pytest that program is another."""
+    out = help_output(monkeypatch, capsys)
+    assert out.startswith("usage: manuscripta-check-links ")
+
+
+# --- the console script -------------------------------------------------------
 
 
 def test_the_console_script_points_at_the_command():

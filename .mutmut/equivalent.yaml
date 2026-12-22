@@ -2142,3 +2142,39 @@ src/manuscripta/translation/check_translation.py:manuscripta.translation.check_t
 #   test_the_config_file_is_read_as_utf_8_whatever_the_locale.
 src/manuscripta/translation/check_translation.py:manuscripta.translation.check_translation.x_read_exceptions__mutmut_12
 src/manuscripta/translation/check_translation.py:manuscripta.translation.check_translation.x_decoded__mutmut_3
+
+# =========================================================================
+# export/check_links.py (scope entry 2026-12-22)
+# Triage: docs/audits/2026-12-22-scope-check-links.md
+# =========================================================================
+
+# --- check_links: §14.8.1, CLI help-text wording is incidental ---
+# The help=None / help-dropped siblings (parse_args 13, 16, 25, 29, 36,
+# 39), the description ones (3, 5) and the prog ones (2, 4, 6, 7) are A:
+# OPTIONS_WITH_HELP, test_the_epub_has_help_text,
+# test_help_has_a_description_paragraph and
+# test_the_usage_names_the_command hold PRESENCE and the command's name.
+# parse_args 33, the --timeout help in capitals, fell with them: it turns
+# %(default)g into %(DEFAULT)G, which argparse cannot fill, so the page
+# does not render.
+#
+# parse_args mutants 8/9/10: description XX-wrap / lower / upper.
+src/manuscripta/export/check_links.py:manuscripta.export.check_links.x_parse_args__mutmut_8
+src/manuscripta/export/check_links.py:manuscripta.export.check_links.x_parse_args__mutmut_9
+src/manuscripta/export/check_links.py:manuscripta.export.check_links.x_parse_args__mutmut_10
+# parse_args mutants 19/20/21: EPUB help wording XX-wrap / lower / upper.
+src/manuscripta/export/check_links.py:manuscripta.export.check_links.x_parse_args__mutmut_19
+src/manuscripta/export/check_links.py:manuscripta.export.check_links.x_parse_args__mutmut_20
+src/manuscripta/export/check_links.py:manuscripta.export.check_links.x_parse_args__mutmut_21
+# parse_args mutant 32: --timeout help wording XX-wrap.
+src/manuscripta/export/check_links.py:manuscripta.export.check_links.x_parse_args__mutmut_32
+# parse_args mutants 44/45: --strict help wording XX-wrap / upper.
+src/manuscripta/export/check_links.py:manuscripta.export.check_links.x_parse_args__mutmut_44
+src/manuscripta/export/check_links.py:manuscripta.export.check_links.x_parse_args__mutmut_45
+
+# --- check_links: Ad-hoc, a codec under another spelling ---
+# outside_links mutant 7: encoding="utf-8" -> "UTF-8". The same codec
+#   (codecs.lookup canonicalises case). The encoding=None sibling
+#   outside_links 5 is A: killed under LC_ALL=C by
+#   test_the_documents_are_read_as_utf_8_whatever_the_locale.
+src/manuscripta/export/check_links.py:manuscripta.export.check_links.x_outside_links__mutmut_7
