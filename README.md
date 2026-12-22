@@ -409,6 +409,20 @@ commands take the same arguments (`--dry-run`, `--pattern`, `--backup` / `--no-b
 directory). A changed file gets a `.bak` copy next to it unless Git tracks the file, where the copy
 is redundant; `--backup` forces the copy and `--no-backup` skips it.
 
+A passage that has to stay as written, such as a block quote that quotes technical text word for
+word, goes between two comment lines, which do not show in the book:
+
+```markdown
+<!-- quotes: off -->
+> ... mit @Tag("ist-verhalten").
+<!-- quotes: on -->
+```
+
+All four commands leave the two lines and everything between them as they are, quotes and French
+spacing alike. Each comment stands on a line of its own; spacing and case are free. A switch ends
+the running block, like a code fence, and inside a fenced code block it is code. A passage that is
+never switched on again reaches to the end of the file, and the command warns about it.
+
 `manuscripta-apply-edits EDITS.json` applies a reviewed list of replacements, a JSON list of
 `{"file": ..., "old": ..., "new": ...}` objects with an optional `"count"` (default 1); other keys,
 such as a note on the reason, are ignored. Each old text has to stand in its file exactly that often

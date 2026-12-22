@@ -349,6 +349,26 @@ PROCESS_CASES = [
         [],
         id="spanish-english-double-quotes-stay-as-second-level",
     ),
+    # The comment lines switch the quotes and the French spacing off and on
+    # again, and stay as they are themselves, colon included (#51)
+    pytest.param(
+        FRENCH,
+        'Quoi ?\n<!-- quotes: off -->\nQuoi ? "brut"\n<!-- quotes: on -->\n"Oui"',
+        f'Quoi{NB}?\n<!-- quotes: off -->\nQuoi ? "brut"\n'
+        f"<!-- quotes: on -->\n{fr('Oui')}",
+        {"straight_double": 1, "punctuation_space": 1, "lines_changed": 2},
+        [],
+        id="french-switched-off-passage-keeps-quotes-and-spacing",
+    ),
+    pytest.param(
+        SPANISH,
+        '"Hola"\n<!-- quotes: off -->\n"crudo"\n<!-- quotes: on -->\n"Adiós"',
+        f"{es('Hola')}\n<!-- quotes: off -->\n\"crudo\"\n"
+        f"<!-- quotes: on -->\n{es('Adiós')}",
+        {"straight_double": 2, "lines_changed": 2},
+        [],
+        id="spanish-switched-off-passage-preserved",
+    ),
 ]
 
 

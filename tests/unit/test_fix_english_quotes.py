@@ -354,6 +354,15 @@ PROCESS_CASES = [
         id="code-and-frontmatter-are-untouched",
     ),
     pytest.param("", "", {"lines_changed": 0}, [], id="empty-file"),
+    # The comment lines switch every style off and on again (#51)
+    pytest.param(
+        '"Yes."\n<!-- quotes: off -->\n"It\'s raw."\n<!-- quotes: on -->\n"No."',
+        f'{OD}Yes.{CD}\n<!-- quotes: off -->\n"It\'s raw."\n'
+        f"<!-- quotes: on -->\n{OD}No.{CD}",
+        {"straight_double": 2, "straight_single": 0, "lines_changed": 2},
+        [],
+        id="switched-off-passage-preserved",
+    ),
 ]
 
 
