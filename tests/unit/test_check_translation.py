@@ -9,14 +9,12 @@ import pytest
 
 pytestmark = pytest.mark.unit
 
-import locale
 import os
-import re
 import subprocess
 import tomllib
-from contextlib import contextmanager
 from pathlib import Path
 
+from helpers.cli import c_locale, help_page, option_help_text
 from manuscripta.translation import check_translation
 from manuscripta.translation.check_translation import compare, main
 
@@ -64,20 +62,6 @@ def differences(out: str) -> list[str]:
 
 def code(language: str, *lines: str) -> str:
     return "\n".join([FENCE + language, *lines, FENCE, ""])
-
-
-@contextmanager
-def c_locale(monkeypatch):
-    """The C locale for the block: its codec is ASCII, so a file read with
-    the locale default instead of UTF-8 cannot carry an umlaut."""
-    saved = locale.setlocale(locale.LC_ALL)
-    monkeypatch.setenv("LC_ALL", "C")
-    monkeypatch.setenv("LANG", "C")
-    locale.setlocale(locale.LC_ALL, "C")
-    try:
-        yield
-    finally:
-        locale.setlocale(locale.LC_ALL, saved)
 
 
 # --- a translation that kept everything -----------------------------------
@@ -1056,36 +1040,7 @@ def test_the_config_file_is_read_as_utf_8_whatever_the_locale(
 
 def help_output(monkeypatch, capsys) -> str:
     """The --help page, rendered wide enough that no entry wraps."""
-    monkeypatch.setenv("COLUMNS", "200")
-    with pytest.raises(SystemExit) as exit_info:
-        main(["--help"])
-    assert exit_info.value.code == 0
-    return capsys.readouterr().out
-
-
-def option_help_text(help_out: str, flag: str) -> str:
-    """The help text argparse attached to the listing entry of ``flag`` (""
-    when the entry carries none)."""
-    sections = re.split(
-        r"^(?:positional arguments|options):$", help_out, maxsplit=1, flags=re.M
-    )
-    lines = sections[1].splitlines()
-    for i, line in enumerate(lines):
-        entry = line.strip()
-        if re.match(re.escape(flag) + r"(?=[\s,]|$)", entry):
-            parts = re.split(r"\s{2,}", entry, maxsplit=1)
-            if len(parts) > 1:
-                return parts[1]
-            # a wide invocation pushes its text onto a deeper-indented line;
-            # without text the next line is the next entry, indented alike
-            following = lines[i + 1] if i + 1 < len(lines) else ""
-            deeper = indentation(following) > indentation(line)
-            return following.strip() if deeper else ""
-    raise AssertionError(f"{flag} is not listed")
-
-
-def indentation(line: str) -> int:
-    return len(line) - len(line.lstrip())
+    return help_page(main, monkeypatch, capsys)
 
 
 # Each row: an option whose --help entry must carry some help text; what the

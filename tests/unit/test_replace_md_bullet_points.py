@@ -3,12 +3,11 @@ import pytest
 pytestmark = pytest.mark.unit
 
 # tests/test_replace_md_bullet_points.py
-import locale
 import runpy
 import sys
-from contextlib import contextmanager
 from pathlib import Path
 
+from helpers.cli import c_locale
 import manuscripta.markdown.bullet_points as bp
 from manuscripta.markdown.bullet_points import (
     convert_bullets_in_text,
@@ -18,20 +17,6 @@ from manuscripta.markdown.bullet_points import (
 )
 
 PROG = "replace-md-bullet-points"
-
-
-@contextmanager
-def c_locale(monkeypatch):
-    """LC_ALL=C for the block: the locale codec is ASCII and can carry no
-    non-ASCII text, so a read or write that relies on it fails."""
-    saved = locale.setlocale(locale.LC_ALL)
-    monkeypatch.setenv("LC_ALL", "C")
-    monkeypatch.setenv("LANG", "C")
-    locale.setlocale(locale.LC_ALL, "C")
-    try:
-        yield
-    finally:
-        locale.setlocale(locale.LC_ALL, saved)
 
 
 def seed(root: Path, files: dict[str, str]) -> None:

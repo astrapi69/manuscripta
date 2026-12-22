@@ -1,10 +1,7 @@
 # tests/test_reorder_and_rename_chapters.py
 import json
 import csv
-import locale
-import re
 import sys
-from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
@@ -12,6 +9,7 @@ import pytest
 pytestmark = pytest.mark.unit
 
 # Importiere direkt aus deinem Script
+from helpers.cli import c_locale, option_help_text
 from manuscripta.project.reorder import (
     load_mapping_file,
     parse_inline_map,
@@ -31,21 +29,6 @@ import manuscripta.project.reorder as reorder
 def write_chapter(path: Path, content: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(content, encoding="utf-8")
-
-
-@contextmanager
-def c_locale(monkeypatch):
-    """The C locale for the block: its codec is ASCII, so a file read or
-    written with the locale default instead of UTF-8 cannot carry ✦ or an
-    umlaut."""
-    saved = locale.setlocale(locale.LC_ALL)
-    monkeypatch.setenv("LC_ALL", "C")
-    monkeypatch.setenv("LANG", "C")
-    locale.setlocale(locale.LC_ALL, "C")
-    try:
-        yield
-    finally:
-        locale.setlocale(locale.LC_ALL, saved)
 
 
 ES_H1 = (
@@ -925,31 +908,6 @@ def help_output(monkeypatch, capsys) -> str:
         main()
     assert exit_info.value.code == 0
     return capsys.readouterr().out
-
-
-def option_help_text(help_out: str, flag: str) -> str:
-    """The help text argparse attached to the listing entry of ``flag`` (""
-    when the entry carries none)."""
-    sections = re.split(
-        r"^(?:positional arguments|options):$", help_out, maxsplit=1, flags=re.M
-    )
-    lines = sections[1].splitlines()
-    for i, line in enumerate(lines):
-        entry = line.strip()
-        if re.match(re.escape(flag) + r"(?=[\s,]|$)", entry):
-            parts = re.split(r"\s{2,}", entry, maxsplit=1)
-            if len(parts) > 1:
-                return parts[1]
-            # a wide invocation pushes its text onto a deeper-indented line;
-            # without text the next line is the next entry, indented alike
-            following = lines[i + 1] if i + 1 < len(lines) else ""
-            deeper = indentation(following) > indentation(line)
-            return following.strip() if deeper else ""
-    raise AssertionError(f"{flag} is not listed")
-
-
-def indentation(line: str) -> int:
-    return len(line) - len(line.lstrip())
 
 
 # Each row: an option whose --help entry must carry some help text; what the

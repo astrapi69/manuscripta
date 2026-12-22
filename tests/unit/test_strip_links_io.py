@@ -3,25 +3,9 @@ import pytest
 pytestmark = pytest.mark.unit
 
 # tests/test_strip_links_io.py
-import locale
-from contextlib import contextmanager
 from pathlib import Path
+from helpers.cli import c_locale
 from manuscripta.markdown.strip_links import process_file
-
-
-@contextmanager
-def c_locale(monkeypatch):
-    """The C locale for the block: its codec is ASCII, so a file read or
-    written with the locale default instead of the encoding given cannot
-    carry an umlaut."""
-    saved = locale.setlocale(locale.LC_ALL)
-    monkeypatch.setenv("LC_ALL", "C")
-    monkeypatch.setenv("LANG", "C")
-    locale.setlocale(locale.LC_ALL, "C")
-    try:
-        yield
-    finally:
-        locale.setlocale(locale.LC_ALL, saved)
 
 
 # Each row: the text of t.md, overwrite?, the links counted, the file written

@@ -8,6 +8,7 @@ from pathlib import Path, PurePath
 import os
 import re
 
+from helpers.cli import option_help_text
 from manuscripta.paths.img_tags import build_img_tag, convert_markdown_tree, main
 
 
@@ -378,20 +379,6 @@ def help_output(monkeypatch, capsys) -> str:
     monkeypatch.setattr(sys, "argv", ["convert-img-tags", "--help"])
     assert run_main() == 0
     return capsys.readouterr().out
-
-
-def option_help_text(help_out: str, flag: str) -> str:
-    """The help text argparse attached to the listing entry of ``flag`` (""
-    when the entry carries none)."""
-    sections = re.split(
-        r"^(?:positional arguments|options):$", help_out, maxsplit=1, flags=re.M
-    )
-    for line in sections[1].splitlines():
-        entry = line.strip()
-        if entry.startswith(flag):
-            parts = re.split(r"\s{2,}", entry, maxsplit=1)
-            return parts[1] if len(parts) > 1 else ""
-    raise AssertionError(f"{flag} is not listed")
 
 
 # Each row: an option whose --help entry must carry some help text; what the

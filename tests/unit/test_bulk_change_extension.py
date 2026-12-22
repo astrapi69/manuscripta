@@ -4,10 +4,10 @@ pytestmark = pytest.mark.unit
 
 # tests/test_bulk_change_extension.py
 from pathlib import Path
-import re
 import subprocess
 import sys
 
+from helpers.cli import help_page, option_help_text
 from manuscripta.utils.bulk_extension import change_extension, main  # <- fixed import
 
 DATA = b"data"
@@ -376,25 +376,7 @@ def test_dry_run_lists_every_planned_rename_in_order(tmp_path: Path, capsys):
 
 def help_output(monkeypatch, capsys) -> str:
     """The --help page, rendered wide enough that no entry wraps."""
-    monkeypatch.setenv("COLUMNS", "200")
-    with pytest.raises(SystemExit) as ex:
-        main(["--help"])
-    assert ex.value.code == 0
-    return capsys.readouterr().out
-
-
-def option_help_text(help_out: str, flag: str) -> str:
-    """The help text argparse attached to the listing entry of ``flag`` (""
-    when the entry carries none)."""
-    sections = re.split(
-        r"^(?:positional arguments|options):$", help_out, maxsplit=1, flags=re.M
-    )
-    for line in sections[1].splitlines():
-        entry = line.strip()
-        if entry.startswith(flag):
-            parts = re.split(r"\s{2,}", entry, maxsplit=1)
-            return parts[1] if len(parts) > 1 else ""
-    raise AssertionError(f"{flag} is not listed")
+    return help_page(main, monkeypatch, capsys)
 
 
 # Each row: an argument whose --help entry must carry some help text; what the
