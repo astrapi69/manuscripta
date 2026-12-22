@@ -44,6 +44,19 @@ hard line wrap split across two lines is still closed correctly. Blank
 lines end a paragraph; YAML frontmatter and fenced code blocks are never
 touched.
 
+A passage that has to stay as written, such as a block quote that quotes
+technical text word for word, goes between two comment lines:
+
+  <!-- quotes: off -->
+  > ... mit @Tag("ist-verhalten").
+  <!-- quotes: on -->
+
+The two lines and everything between them are left as they are, by all
+four commands. Each comment stands on a line of its own; spacing and
+case are free. A switch ends the running block, like a code fence, and
+inside a fenced code block it is code. A passage that is never switched
+on again reaches to the end of the file, and the command warns about it.
+
 A changed file gets a <file>.bak copy next to it unless Git tracks the
 file, where the copy is redundant (the history has the old text).
 --backup forces the copy, --no-backup skips it everywhere.
@@ -215,6 +228,12 @@ _HEADING_RE = re.compile(r"^#")
 _LIST_ITEM_RE = re.compile(r"^(?:[-*+]|\d+[.)])\s")
 _TABLE_ROW_RE = re.compile(r"^\|")
 
+# The comment lines that switch the conversion off and on again (#51). Only
+# a line that is nothing but the comment counts; spacing and case are free.
+SWITCH_OFF = "<!-- quotes: off -->"
+SWITCH_ON = "<!-- quotes: on -->"
+_SWITCH_RE = re.compile(r"^\s*<!--\s*quotes:\s*(off|on)\s*-->\s*$", re.IGNORECASE)
+
 # Shown between the lines of a multi-line block in a warning's context excerpt
 CONTEXT_LINE_SEPARATOR = " \u23ce "  # " ⏎ "
 
@@ -223,7 +242,9 @@ def parse_args(style: QuoteStyle = GERMAN):
     """Parse command line arguments."""
     parser = argparse.ArgumentParser(
         description="Converts quotation marks in Markdown files "
-        f"to {style.name} typographic style."
+        f"to {style.name} typographic style.",
+        epilog=f"A passage between the comment lines {SWITCH_OFF} and "
+        f"{SWITCH_ON}, each on a line of its own, is left as it is.",
     )
     parser.add_argument(
         "input",
@@ -906,24 +927,35 @@ def is_single_line_block(line: str) -> bool:
     return bool(_HEADING_RE.match(stripped) or _TABLE_ROW_RE.match(stripped))
 
 
+def conversion_switch(line: str) -> str | None:
+    """Return "off" or "on" for a line that is nothing but the comment
+    ``<!-- quotes: off -->`` or ``<!-- quotes: on -->``, else ``None``."""
+    m = _SWITCH_RE.match(line)
+    return m.group(1).lower() if m else None
+
+
 def process_file(
     content: str, stats: dict, warnings: list, style: QuoteStyle = GERMAN
 ) -> str:
     """Process the entire file content with the quotes of ``style``.
 
-    YAML frontmatter and fenced code blocks pass through untouched.
+    YAML frontmatter and fenced code blocks pass through untouched, and so
+    does a passage between the comment lines ``<!-- quotes: off -->`` and
+    ``<!-- quotes: on -->``, the two lines included; one that is never
+    switched on again reaches to the end of the file and gets a warning.
     Everything else is grouped into blocks: a block ends at a blank line,
-    at a code fence, before a line that starts its own block (heading,
-    list item, table row) and after a heading or table row. Each block is
-    converted as a whole, so a quotation that a hard line wrap split
-    across two lines is still paired correctly. Line numbers in warnings
-    are 1-based file line numbers.
+    at a code fence, at such a comment line, before a line that starts its
+    own block (heading, list item, table row) and after a heading or table
+    row. Each block is converted as a whole, so a quotation that a hard
+    line wrap split across two lines is still paired correctly. Line
+    numbers in warnings are 1-based file line numbers.
     """
     lines = content.split("\n")
     result_lines: list[str] = []
 
     in_code_block = False
     in_frontmatter = False
+    off_since: int | None = None  # file line of the switch that is in force
 
     block: list[str] = []
     block_start = 1  # 1-based file line number of block[0]
@@ -968,6 +1000,23 @@ def process_file(
             result_lines.append(line)
             continue
 
+        # <!-- quotes: off --> ... <!-- quotes: on -->: the two comment
+        # lines and everything between them stay untouched; a switch also
+        # ends the running block, and a second "off" changes nothing
+        switch = conversion_switch(line)
+        if switch is not None:
+            flush_block()
+            if switch == "on":
+                off_since = None
+            elif off_since is None:
+                off_since = line_num
+            result_lines.append(line)
+            continue
+
+        if off_since is not None:
+            result_lines.append(line)
+            continue
+
         # A blank line ends the running block
         if stripped == "":
             flush_block()
@@ -983,6 +1032,12 @@ def process_file(
             flush_block()
 
     flush_block()
+    if off_since is not None:
+        warnings.append(
+            f"{format_line_range(off_since)}: {SWITCH_OFF} is never switched "
+            "on again - the text below it was left as it is"
+        )
+        stats["warnings"] += 1
     return "\n".join(result_lines)
 
 

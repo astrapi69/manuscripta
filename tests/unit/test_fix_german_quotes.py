@@ -45,6 +45,10 @@ from manuscripta.markdown.german_quotes import (
 
 SEP = CONTEXT_LINE_SEPARATOR
 
+# The comment lines that switch the conversion off and on again (#51)
+OFF = "<!-- quotes: off -->"
+ON = "<!-- quotes: on -->"
+
 
 def de(text: str) -> str:
     """A German double quotation „…“."""
@@ -657,6 +661,105 @@ PROCESS_FILE_CASES = [
         {},
         id="english-single-quotes-pair-across-lines",
     ),
+    # <!-- quotes: off --> ... <!-- quotes: on -->: the two comment lines and
+    # everything between them pass through untouched (#51)
+    pytest.param(
+        f'"vor"\n\n{OFF}\n> mit @Tag("ist-verhalten").\n{ON}\n\n"nach"',
+        f'{de("vor")}\n\n{OFF}\n> mit @Tag("ist-verhalten").\n{ON}\n\n{de("nach")}',
+        [],
+        {"straight_double": 2, "lines_changed": 2, "warnings": 0},
+        id="switched-off-passage-preserved",
+    ),
+    pytest.param(
+        f'Zeile "eins"\n{OFF}\n"roh"\n{ON}\nZeile "zwei"',
+        f'Zeile {de("eins")}\n{OFF}\n"roh"\n{ON}\nZeile {de("zwei")}',
+        [],
+        {"lines_changed": 2},
+        id="switch-ends-the-running-block",
+    ),
+    pytest.param(
+        f'{OFF}\n# "Titel"\n- "Punkt"\n| "Zelle" |\n\n"Absatz"\n{ON}',
+        f'{OFF}\n# "Titel"\n- "Punkt"\n| "Zelle" |\n\n"Absatz"\n{ON}',
+        [],
+        {"straight_double": 0, "lines_changed": 0},
+        id="switched-off-headings-lists-tables-preserved",
+    ),
+    pytest.param(
+        f'```\n{OFF}\n```\n"Text"',
+        f'```\n{OFF}\n```\n{de("Text")}',
+        [],
+        {},
+        id="switch-inside-code-block-is-code",
+    ),
+    pytest.param(
+        f'{OFF}\n```\n{ON}\n```\n"roh"\n{ON}\n"Text"',
+        f'{OFF}\n```\n{ON}\n```\n"roh"\n{ON}\n{de("Text")}',
+        [],
+        {},
+        id="code-block-inside-switched-off-passage",
+    ),
+    pytest.param(
+        '<!--quotes:off-->\n"roh"\n  <!--   quotes:   on   -->  \n"Text"',
+        f'<!--quotes:off-->\n"roh"\n  <!--   quotes:   on   -->  \n{de("Text")}',
+        [],
+        {},
+        id="switch-spacing-is-free",
+    ),
+    pytest.param(
+        '<!-- QUOTES: OFF -->\n"roh"\n<!-- Quotes: On -->\n"Text"',
+        f'<!-- QUOTES: OFF -->\n"roh"\n<!-- Quotes: On -->\n{de("Text")}',
+        [],
+        {},
+        id="switch-case-is-free",
+    ),
+    # Only a line that is nothing but the comment switches
+    pytest.param(
+        f'{OFF} "danach"\n\n"Text"',
+        f'{OFF} {de("danach")}\n\n{de("Text")}',
+        [],
+        {},
+        id="comment-with-text-behind-it-is-no-switch",
+    ),
+    pytest.param(
+        f'"davor" {OFF}\n\n"Text"',
+        f'{de("davor")} {OFF}\n\n{de("Text")}',
+        [],
+        {},
+        id="comment-with-text-before-it-is-no-switch",
+    ),
+    pytest.param(
+        '<!-- quotes: aus -->\n\n"Text"\n\n<!-- quotes off -->\n\n"mehr"',
+        f'<!-- quotes: aus -->\n\n{de("Text")}\n\n<!-- quotes off -->\n\n{de("mehr")}',
+        [],
+        {},
+        id="other-comments-are-no-switch",
+    ),
+    pytest.param(
+        f'{ON}\n"Text"',
+        f'{ON}\n{de("Text")}',
+        [],
+        {"warnings": 0},
+        id="switch-on-without-off-changes-nothing",
+    ),
+    pytest.param(
+        f'{OFF}\n"a"\n{OFF}\n"b"\n{ON}\n"c"',
+        f'{OFF}\n"a"\n{OFF}\n"b"\n{ON}\n{de("c")}',
+        [],
+        {"warnings": 0},
+        id="switch-does-not-nest",
+    ),
+    # Never switched on again: the rest of the file stays as it is, and a
+    # warning names the line of the switch that began it
+    pytest.param(
+        f'"vor"\n{OFF}\n"a"\n{OFF}\n"b"',
+        f'{de("vor")}\n{OFF}\n"a"\n{OFF}\n"b"',
+        [
+            f"Line 2: {OFF} is never switched on again "
+            "- the text below it was left as it is"
+        ],
+        {"warnings": 1, "lines_changed": 1},
+        id="switched-off-to-the-end-warns",
+    ),
 ]
 
 
@@ -670,6 +773,36 @@ class TestProcessFile:
         assert process_file(content, stats, warnings) == expected
         assert warnings == expected_warnings
         assert {key: stats[key] for key in expected_stats} == expected_stats
+
+    def test_a_switch_separates_the_quotes_around_it(self):
+        """A quotation opened before a switched-off passage is not paired
+        with a mark behind it: each side is a block of its own (#51)."""
+        content = f'"auf\n{OFF}\n{ON}\nzu"'
+        stats = make_stats()
+        warnings: list[str] = []
+        assert process_file(content, stats, warnings) == content
+        assert len(warnings) == 2
+        assert stats["straight_double"] == 0
+
+    def test_an_open_switch_is_counted_with_the_other_warnings(self):
+        """The warning for a passage that is never switched on again adds to
+        the count, it does not replace it (#51)."""
+        stats = make_stats()
+        warnings: list[str] = []
+        process_file(f'"auf\n{OFF}\n"roh"', stats, warnings)
+        assert len(warnings) == 2
+        assert stats["warnings"] == 2
+
+    def test_the_help_page_names_the_switch(self, monkeypatch, capsys):
+        """--help shows the two comment lines as they are written (#51)."""
+        monkeypatch.setenv("COLUMNS", "200")
+        monkeypatch.setattr(sys, "argv", ["fix-german-quotes", "--help"])
+        with pytest.raises(SystemExit) as exit_info:
+            parse_args()
+        assert exit_info.value.code == 0
+        page = capsys.readouterr().out
+        assert OFF in page
+        assert ON in page
 
 
 # ---------------------------------------------------------------------------
