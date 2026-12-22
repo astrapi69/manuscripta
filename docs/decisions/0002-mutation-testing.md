@@ -58,7 +58,7 @@ mutmut by default.
 > module exits the debt table, it is added to the mutation scope in
 > the same commit that removes it from `baseline-coverage.json`.
 
-**Current in-scope list (24 modules)**:
+**Current in-scope list (25 modules)**:
 
 | Module path | Threshold | Inclusion criterion satisfied |
 |---|---:|---|
@@ -86,6 +86,7 @@ mutmut by default.
 | `src/manuscripta/markdown/apply_edits.py` | 85 % | CORE: a reviewed list of replacements applied to files, with an argparse front (99 % coverage); came with 0.14.0 and entered 2026-12-18 after one measured run and its triage: 85.0 % on entry, 100 % after (13 survivors killed by new rows, 15 B annotations, no C) |
 | `src/manuscripta/project/kdp_description.py` | 85 % | CORE: check and conversion of a book description to what KDP takes, with an argparse front (99 % coverage); came with 0.14.0 and entered 2026-12-18: 88.6 % on entry, 99.4 % after triage (30 survivors killed by new rows, 23 B annotations, 3 C: which characters are white space, see the 2026-12-18 audit) |
 | `src/manuscripta/translation/check_translation.py` | 85 % | CORE: comparison of a translated edition with its original, with an argparse front (99 % coverage); came with 0.15.0 and entered 2026-12-18: 87.2 % on entry, 99.8 % after triage (34 survivors killed by new rows, 40 B annotations, 1 C: inline code that touches a bare URL, see the 2026-12-18 audit) |
+| `src/manuscripta/export/check_links.py` | 85 % | CORE: the outside links of an EPUB, each fetched once and judged, with an argparse front (99 % coverage); came with 0.14.0 and entered 2026-12-22 on its own, because its tests replace its two calls to the outside, `requests.get` and `socket.getaddrinfo`: 19 of its 233 mutants sit on those calls (§14.2 noise, well under half; 8.2 %), and 2 of its 14 imports have a function replaced (criterion 3 below); 85.3 % on entry, 100 % after triage (23 survivors killed by new rows, 10 B annotations, no C) |
 
 (The list was seven modules at ADR acceptance. `audiobook/tts/retry.py`
 was removed during Phase 4b Pass 2 under the insufficient-surface
@@ -95,14 +96,16 @@ measured scores recorded here; a module below the tier of its shape
 enters at the 75 % default and is raised, never lowered, once its
 survivors are triaged per the response protocol. The three modules of
 2026-12-18 are no debt graduates: they came with 0.14.0 and 0.15.0 at
-99 % line coverage and entered after one measured run and its triage.)
+99 % line coverage and entered after one measured run and its triage.
+`export/check_links.py`, the fourth module of 0.14.0, entered the same
+way on 2026-12-22, once the share of its mutants on the two replaced
+calls was measured; see the 2026-12-22 audit.)
 
 **Excluded with explicit rationale**:
 
 | Module | Why excluded |
 |---|---|
 | `manuscripta.images.generate` | Graduated 2026-10-16 (99 %) but network-bound (DeepAI HTTP API); its tests mock `requests`, so mutation would measure the mocks (§14.2). Measured 73 %. Out of scope by shape. |
-| `manuscripta.export.check_links` | Came with 0.14.0 (98 % coverage), not measured yet. It fetches links with `requests.get` and looks hosts up with `socket.getaddrinfo`; its unit tests stub both, so mutants on those two calls would measure the stubs (§14.2). The rest (reading the links out of the EPUB, judging a status, the report, the exit code) is pure. Add after a measured score and a survivor triage if the mutants on the two calls are well under half, as for `utils/git_cache.py`; see the 2026-12-18 audit. |
 | `manuscripta.project.shortcuts_init` | CLI_WRAPPER shape (argv dispatch). |
 | `manuscripta.project.tag_message`, `manuscripta.audiobook.generator`, `manuscripta.translation.{deepl,lmstudio}`, `manuscripta.audiobook.tts.edge_tts_adapter` | CLI_WRAPPER / NETWORK_INTEGRATION shapes (git subprocess, TTS engines and ffmpeg, HTTP clients). Covered at 98-100 % since #26 with stubbed `subprocess.run`, `requests` and adapters, and measured informally on 2026-10-16 at 76 %, 80 %, 79 %, 77 % and 74 %: mutation there measures the stubs, so they stay out by category. |
 | `manuscripta.audiobook.tts.retry` | Insufficient mutable surface per §14.8.3 — all three mutmut-3.x mutants are trampoline-equivalent (default-value changes on `with_retry`'s signature; the wrapper forwards concrete args, so the mutant defaults are never consulted). Re-add when the module grows additional testable surface OR when a future mutmut release exposes default-argument mutations. Annotations retained in `.mutmut/equivalent.yaml` as audit history. |
