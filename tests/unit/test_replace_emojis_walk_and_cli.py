@@ -3,12 +3,11 @@ import pytest
 pytestmark = pytest.mark.unit
 
 # tests/test_replace_emojis_walk_and_cli.py
-import re
 import runpy
 import sys
 from pathlib import Path
 
-from helpers.cli import c_locale, help_page
+from helpers.cli import c_locale, help_page, option_help_text
 import manuscripta.markdown.emojis as repl
 
 PROG = "replace-emojis"
@@ -261,22 +260,6 @@ def test_cli_reads_and_writes_utf8_by_default_under_c_locale(
 def help_output(monkeypatch, capsys) -> str:
     """The --help page, rendered wide enough that no entry wraps."""
     return help_page(repl.parse_args, monkeypatch, capsys)
-
-
-def option_help_text(help_out: str, flag: str) -> str:
-    """The help text argparse attached to the listing entry of ``flag`` (""
-    when the entry carries none); an entry too long for its column carries
-    the text on the indented line below."""
-    lines = help_out.split("options:\n", 1)[1].splitlines()
-    for line, below in zip(lines, lines[1:] + [""]):
-        entry = line.strip()
-        if entry != flag and not entry.startswith(flag + " "):
-            continue
-        parts = re.split(r"\s{2,}", entry, maxsplit=1)
-        if len(parts) > 1:
-            return parts[1]
-        return below.strip() if below.startswith(" " * 20) else ""
-    raise AssertionError(f"{flag} is not listed")
 
 
 # Each row: an option whose --help entry must carry some help text; what the
