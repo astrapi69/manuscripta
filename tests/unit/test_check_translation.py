@@ -9,9 +9,12 @@ import pytest
 
 pytestmark = pytest.mark.unit
 
+import locale
 import os
+import re
 import subprocess
 import tomllib
+from contextlib import contextmanager
 from pathlib import Path
 
 from manuscripta.translation import check_translation
@@ -61,6 +64,20 @@ def differences(out: str) -> list[str]:
 
 def code(language: str, *lines: str) -> str:
     return "\n".join([FENCE + language, *lines, FENCE, ""])
+
+
+@contextmanager
+def c_locale(monkeypatch):
+    """The C locale for the block: its codec is ASCII, so a file read with
+    the locale default instead of UTF-8 cannot carry an umlaut."""
+    saved = locale.setlocale(locale.LC_ALL)
+    monkeypatch.setenv("LC_ALL", "C")
+    monkeypatch.setenv("LANG", "C")
+    locale.setlocale(locale.LC_ALL, "C")
+    try:
+        yield
+    finally:
+        locale.setlocale(locale.LC_ALL, saved)
 
 
 # --- a translation that kept everything -----------------------------------
@@ -187,6 +204,11 @@ def test_a_number_in_inline_code_counts_as_inline_code(tmp_path, monkeypatch, ca
         ("latex", [r"\frac{a}{b} \text{erkannt}"], [r"\frac{a}{b} \text{detected}"]),
         ("java", ["int a = 1;", "", "int b = 2;"], ["int a = 1;", "int b = 2;  "]),
         ("", ["plain text"], ["plain text"]),
+        # a comment that only one edition has is a comment all the same
+        ("java", ["int a = 1;"], ["// added for the reader", "int a = 1;"]),
+        ("java", ["int a = 1;"], ["/* added for the reader */", "int a = 1;"]),
+        ("python", ["a = 1"], ["# added for the reader", "a = 1"]),
+        ("xml", ["<a>1</a>"], ["<!-- added for the reader -->", "<a>1</a>"]),
     ],
     ids=[
         "line-comment",
@@ -197,6 +219,10 @@ def test_a_number_in_inline_code_counts_as_inline_code(tmp_path, monkeypatch, ca
         "formula-words",
         "blank-lines-and-trailing-spaces",
         "no-language",
+        "a-line-comment-of-one-edition",
+        "a-block-comment-of-one-edition",
+        "a-hash-comment-of-one-edition",
+        "a-markup-comment-of-one-edition",
     ],
 )
 def test_code_that_differs_only_in_comments_passes(
@@ -355,8 +381,13 @@ def test_inline_code_and_link_targets(
             "| A | B |\n|---|---|\n",
             "table rows differ: original 3, translation 2",
         ),
+        (
+            "  | A | B |\n  |---|---|\n  | x | y |\n",
+            "  | A | B |\n  |---|---|\n",
+            "table rows differ: original 3, translation 2",
+        ),
     ],
-    ids=["heading-level", "heading-missing", "table-row"],
+    ids=["heading-level", "heading-missing", "table-row", "indented-table-row"],
 )
 def test_structure(tmp_path, monkeypatch, capsys, original, translation, expected):
     editions(tmp_path, monkeypatch, original, translation)
@@ -410,6 +441,13 @@ def test_every_unchanged_line_is_named(tmp_path, monkeypatch, capsys):
         "a b c d e 1 2 3",
         "[PIT](https://pitest.example/quick/start/for/maven) 1.2.3",
         "<!--\nthis note stays as it is\nand this line of it too\n-->",
+        # three words stay three words beside what is no word
+        "one two three `Foo.bar()`",
+        "[one two three](https://e.example/x)",
+        "one two three {#anchor-id}",
+        "one two three https://e.example/x",
+        "one two three<br>",
+        "a <!-- one --> b <!-- two\nthis line was left alone\n-->",
     ],
     ids=[
         "three-words",
@@ -423,6 +461,12 @@ def test_every_unchanged_line_is_named(tmp_path, monkeypatch, capsys):
         "letters-and-digits",
         "a-link-target",
         "a-comment-of-several-lines",
+        "three-words-beside-code",
+        "three-words-in-a-link",
+        "three-words-before-an-anchor",
+        "three-words-before-a-url",
+        "three-words-before-a-tag",
+        "a-comment-of-several-lines-after-a-short-one",
     ],
 )
 def test_a_line_that_does_not_read_as_prose_may_stand_in_both(
@@ -440,8 +484,16 @@ def test_a_line_that_does_not_read_as_prose_may_stand_in_both(
         ("this line was left alone <!-- a note\nof two lines -->", "3"),
         ("<!-- a note\nof two lines --> this line was left alone", "4"),
         ("<!-- one --> this line was left alone <!-- two\nlines -->", "3"),
+        ("<!-- a note\nof three\nlines -->\nthis line was left alone", "6"),
+        ("<!-- a note\nof two lines --> this line was left alone <!-- one -->", "4"),
     ],
-    ids=["before-a-comment", "after-a-comment", "between-comments"],
+    ids=[
+        "before-a-comment",
+        "after-a-comment",
+        "between-comments",
+        "on-the-line-after-a-comment-of-three-lines",
+        "between-the-end-of-a-comment-and-a-short-one",
+    ],
 )
 def test_prose_beside_a_comment_of_several_lines_counts(
     tmp_path, monkeypatch, capsys, lines, expected
@@ -937,6 +989,140 @@ def test_without_git_nothing_is_compared(tmp_path, monkeypatch, capsys):
     assert capsys.readouterr().err == (
         f"{PREFIX}cannot run git: No such file or directory\n"
     )
+
+
+# --- what mutation testing asked for ---------------------------------------------
+
+
+def test_a_code_block_that_the_end_of_the_file_closes_is_a_code_block(
+    tmp_path, monkeypatch, capsys
+):
+    editions(
+        tmp_path,
+        monkeypatch,
+        FENCE + "java\nint a = 1;\n// der Zähler\n",
+        FENCE + "java\nint a = 1;\n// the counter\n",
+    )
+
+    assert main(["--source-dir", "de"]) == 0
+    assert capsys.readouterr().out == FINE
+
+
+@pytest.mark.parametrize(
+    ("original", "translation"),
+    [
+        (
+            "Siehe https://example.org/set-de\nund mehr dazu.\n",
+            "See https://example.org/set-en\nand more on it.\n",
+        ),
+        (
+            "[https://example.org/set-de](https://example.org/set-de)\n",
+            "[https://example.org/set-en](https://example.org/set-en)\n",
+        ),
+    ],
+    ids=["a-bare-url-at-the-end-of-a-line", "a-link-that-shows-its-url"],
+)
+def test_a_target_of_the_config_is_mapped_wherever_it_stands(
+    tmp_path, monkeypatch, capsys, original, translation
+):
+    editions(tmp_path, monkeypatch, original, translation, config=TARGETS)
+
+    assert main(["--source-dir", "de"]) == 0
+    assert capsys.readouterr().out == FINE
+
+
+def test_the_config_file_is_read_as_utf_8_whatever_the_locale(
+    tmp_path, monkeypatch, capsys
+):
+    """Under LC_ALL=C the locale codec is ASCII and cannot carry the umlaut."""
+    line = "Die Größe bleibt hier wie sie ist"
+    editions(
+        tmp_path,
+        monkeypatch,
+        f"# Titel\n\n{line}\n",
+        f"# Title\n\n{line}\n",
+        config=f'unchanged:\n  - "{line}"\n',
+    )
+
+    with c_locale(monkeypatch):
+        status = main(["--source-dir", "de"])
+
+    assert status == 0
+    assert capsys.readouterr().out == FINE
+
+
+# --- the help page -----------------------------------------------------------
+
+
+def help_output(monkeypatch, capsys) -> str:
+    """The --help page, rendered wide enough that no entry wraps."""
+    monkeypatch.setenv("COLUMNS", "200")
+    with pytest.raises(SystemExit) as exit_info:
+        main(["--help"])
+    assert exit_info.value.code == 0
+    return capsys.readouterr().out
+
+
+def option_help_text(help_out: str, flag: str) -> str:
+    """The help text argparse attached to the listing entry of ``flag`` (""
+    when the entry carries none)."""
+    sections = re.split(
+        r"^(?:positional arguments|options):$", help_out, maxsplit=1, flags=re.M
+    )
+    lines = sections[1].splitlines()
+    for i, line in enumerate(lines):
+        entry = line.strip()
+        if re.match(re.escape(flag) + r"(?=[\s,]|$)", entry):
+            parts = re.split(r"\s{2,}", entry, maxsplit=1)
+            if len(parts) > 1:
+                return parts[1]
+            # a wide invocation pushes its text onto a deeper-indented line;
+            # without text the next line is the next entry, indented alike
+            following = lines[i + 1] if i + 1 < len(lines) else ""
+            deeper = indentation(following) > indentation(line)
+            return following.strip() if deeper else ""
+    raise AssertionError(f"{flag} is not listed")
+
+
+def indentation(line: str) -> int:
+    return len(line) - len(line.lstrip())
+
+
+# Each row: an option whose --help entry must carry some help text; what the
+# text says is not asserted (TESTING.md §14.8.1)
+OPTIONS_WITH_HELP = [
+    pytest.param("--source-ref", id="source-ref"),
+    pytest.param("--source-dir", id="source-dir"),
+    pytest.param("--root", id="root"),
+    pytest.param("--config", id="config"),
+]
+
+
+@pytest.mark.parametrize("flag", OPTIONS_WITH_HELP)
+def test_every_option_has_help_text(flag, monkeypatch, capsys):
+    assert option_help_text(help_output(monkeypatch, capsys), flag) != ""
+
+
+def test_the_files_have_help_text(monkeypatch, capsys):
+    """The one positional argument, under whatever name the page shows it."""
+    out = help_output(monkeypatch, capsys)
+    listing = out.split("positional arguments:\n", 1)[1].split("\n\n", 1)[0]
+    shown_as = listing.split()[0]
+
+    assert option_help_text(out, shown_as) != ""
+
+
+def test_help_has_a_description_paragraph(monkeypatch, capsys):
+    out = help_output(monkeypatch, capsys)
+    paragraphs = [p.strip() for p in out.split("\n\n") if p.strip()]
+    assert not paragraphs[1].startswith(("positional arguments:", "options:"))
+
+
+def test_the_usage_names_the_command(monkeypatch, capsys):
+    """The usage names the command as it is installed, whatever program
+    started it; under pytest that program is another."""
+    out = help_output(monkeypatch, capsys)
+    assert out.startswith("usage: manuscripta-check-translation ")
 
 
 # --- the function and the console script --------------------------------------

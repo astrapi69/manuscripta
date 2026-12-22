@@ -1916,3 +1916,229 @@ src/manuscripta/markdown/strip_links.py:manuscripta.markdown.strip_links.x_strip
 #   case, so both name the identical codec. The None / dropped siblings 46
 #   and 49 are A-killed by test_main_reads_and_writes_utf8_under_c_locale.
 src/manuscripta/markdown/strip_links.py:manuscripta.markdown.strip_links.x_parse_args__mutmut_54
+
+# ===========================================================================
+# markdown/apply_edits.py, project/kdp_description.py and
+# translation/check_translation.py entered the scope on 2026-12-18 (the
+# three modules of 0.14.0 and 0.15.0). Survivors of the first run
+# (50342882259, a dispatched run on a scratch branch): 28, 56 and 75. What a
+# test could tell apart got a test (tests/unit/test_apply_edits.py,
+# test_kdp_description.py, test_check_translation.py); the rest is below.
+# Left alive as specification gaps, see the audit of this round
+# (docs/audits/2026-12-18-scope-new-commands.md): kdp_description
+# _Writer.text 12, _lay_out 20 and read 9 (which characters are white space
+# beyond space, tab, LF and CR), check_translation facts 17 (whether inline
+# code that touches a bare URL ends it).
+# ===========================================================================
+
+# --- apply_edits: §14.8.1 — CLI help-text wording is incidental ---
+# The help=None / help-dropped siblings (parse_args 13, 16, 24, 28, 35,
+# 38), the description ones (3, 5) and the prog ones (2, 4, 6, 7) are A:
+# OPTIONS_WITH_HELP, test_help_has_a_description_paragraph and
+# test_the_usage_names_the_command hold PRESENCE and the command's name.
+#
+# parse_args mutants 8/9/10: description XX-wrap / lower / upper.
+src/manuscripta/markdown/apply_edits.py:manuscripta.markdown.apply_edits.x_parse_args__mutmut_8
+src/manuscripta/markdown/apply_edits.py:manuscripta.markdown.apply_edits.x_parse_args__mutmut_9
+src/manuscripta/markdown/apply_edits.py:manuscripta.markdown.apply_edits.x_parse_args__mutmut_10
+# parse_args mutants 19/20/21: edits help wording XX-wrap / lower / upper.
+src/manuscripta/markdown/apply_edits.py:manuscripta.markdown.apply_edits.x_parse_args__mutmut_19
+src/manuscripta/markdown/apply_edits.py:manuscripta.markdown.apply_edits.x_parse_args__mutmut_20
+src/manuscripta/markdown/apply_edits.py:manuscripta.markdown.apply_edits.x_parse_args__mutmut_21
+# parse_args mutants 31/32: --root help wording XX-wrap / upper.
+src/manuscripta/markdown/apply_edits.py:manuscripta.markdown.apply_edits.x_parse_args__mutmut_31
+src/manuscripta/markdown/apply_edits.py:manuscripta.markdown.apply_edits.x_parse_args__mutmut_32
+# parse_args mutants 43/44: --check help wording XX-wrap / upper.
+src/manuscripta/markdown/apply_edits.py:manuscripta.markdown.apply_edits.x_parse_args__mutmut_43
+src/manuscripta/markdown/apply_edits.py:manuscripta.markdown.apply_edits.x_parse_args__mutmut_44
+
+# --- apply_edits: §14.8.2 / ADR-0004 — the text of an error message is diagnostic ---
+# read_entries mutant 10: the EditListError for a JSON value that is no
+#   list names type(None) instead of the type found. main prints the
+#   message after the command's name and returns 2 either way.
+src/manuscripta/markdown/apply_edits.py:manuscripta.markdown.apply_edits.x_read_entries__mutmut_10
+
+# --- apply_edits: Ad-hoc — the default is restated, the codec name is normalised ---
+# parse_args mutant 27: --root `default=None` dropped. None is argparse's
+#   own default for an optional without one; main reads `args.root is not
+#   None` either way.
+src/manuscripta/markdown/apply_edits.py:manuscripta.markdown.apply_edits.x_parse_args__mutmut_27
+# read_entries mutant 5, read_for_edit mutant 4, write_texts mutant 4:
+#   decode("utf-8") / encode("utf-8") -> "UTF-8". codecs.lookup
+#   canonicalises case, both names are the identical codec (the same
+#   reasoning as the convert.py / to_absolute.py clusters above).
+src/manuscripta/markdown/apply_edits.py:manuscripta.markdown.apply_edits.x_read_entries__mutmut_5
+src/manuscripta/markdown/apply_edits.py:manuscripta.markdown.apply_edits.x_read_for_edit__mutmut_4
+src/manuscripta/markdown/apply_edits.py:manuscripta.markdown.apply_edits.x_write_texts__mutmut_4
+
+# --- kdp_description: §14.8.1 — CLI help-text wording is incidental ---
+# The help=None / help-dropped siblings (parse_args 14, 18, 25, 28, 37,
+# 40, 49, 52), the description ones (3, 5) and the prog ones (2, 4, 6, 7)
+# are A: OPTIONS_WITH_HELP, test_help_has_a_description_paragraph and
+# test_the_usage_names_the_command hold PRESENCE and the command's name.
+#
+# parse_args mutants 8/9/10: description XX-wrap / lower / upper.
+src/manuscripta/project/kdp_description.py:manuscripta.project.kdp_description.x_parse_args__mutmut_8
+src/manuscripta/project/kdp_description.py:manuscripta.project.kdp_description.x_parse_args__mutmut_9
+src/manuscripta/project/kdp_description.py:manuscripta.project.kdp_description.x_parse_args__mutmut_10
+# parse_args mutants 33/34: --check help wording XX-wrap / upper.
+src/manuscripta/project/kdp_description.py:manuscripta.project.kdp_description.x_parse_args__mutmut_33
+src/manuscripta/project/kdp_description.py:manuscripta.project.kdp_description.x_parse_args__mutmut_34
+# parse_args mutants 45/46: --fix help wording XX-wrap / upper.
+src/manuscripta/project/kdp_description.py:manuscripta.project.kdp_description.x_parse_args__mutmut_45
+src/manuscripta/project/kdp_description.py:manuscripta.project.kdp_description.x_parse_args__mutmut_46
+# parse_args mutants 57/58/59: --dashes help wording XX-wrap / lower / upper.
+src/manuscripta/project/kdp_description.py:manuscripta.project.kdp_description.x_parse_args__mutmut_57
+src/manuscripta/project/kdp_description.py:manuscripta.project.kdp_description.x_parse_args__mutmut_58
+src/manuscripta/project/kdp_description.py:manuscripta.project.kdp_description.x_parse_args__mutmut_59
+
+# --- kdp_description: §14.8.3 — trampoline forwards the default ---
+# findings mutant 1: default `dashes=False` -> True. The trampoline
+#   resolves the original signature's default and hands the mutant a
+#   concrete argument; the mutant's own default is never consulted.
+src/manuscripta/project/kdp_description.py:manuscripta.project.kdp_description.x_findings__mutmut_1
+
+# --- kdp_description: Ad-hoc — a token nobody reads that way ---
+# tokens mutant 6: `found.start() > position` -> `>=`, tokens mutant 72:
+#   `position < len(text)` -> `<=`. Either yields one more Token(TEXT, "")
+#   where no text stands between two pieces or after the last. Both
+#   consumers absorb it: findings() searches the empty value for stray
+#   brackets and finds none; convert() hands it to _Writer.text, where
+#   "".strip(WHITE) is falsy (no paragraph opens) and "" is appended to
+#   the parts that are joined. The line count adds text.count over an
+#   empty range, 0.
+src/manuscripta/project/kdp_description.py:manuscripta.project.kdp_description.x_tokens__mutmut_6
+src/manuscripta/project/kdp_description.py:manuscripta.project.kdp_description.x_tokens__mutmut_72
+# tokens mutants 25/34: Token(COMMENT, ...) / Token(DECLARATION, ...) ->
+#   kind None. No consumer asks for these two kinds by name: findings()
+#   reports every token that is neither TEXT, START nor END as a tag KDP
+#   does not take, with token.value, which is unchanged; convert() writes
+#   TEXT, START and END and drops the rest.
+src/manuscripta/project/kdp_description.py:manuscripta.project.kdp_description.x_tokens__mutmut_25
+src/manuscripta/project/kdp_description.py:manuscripta.project.kdp_description.x_tokens__mutmut_34
+# findings mutant 9: token.value.count("\n", 0, stray.start()) -> start
+#   None. str.count reads start as in slice notation, None is the
+#   beginning.
+src/manuscripta/project/kdp_description.py:manuscripta.project.kdp_description.x_findings__mutmut_9
+# findings mutants 85/88: Finding(LENGTH, 0) -> line None / 1. The line
+#   of a length finding is read nowhere: report() walks HEADINGS, which
+#   has no LENGTH, and then asks only whether a LENGTH finding exists;
+#   summary() counts rules. The length has no line, 0 stands for that.
+src/manuscripta/project/kdp_description.py:manuscripta.project.kdp_description.x_findings__mutmut_85
+src/manuscripta/project/kdp_description.py:manuscripta.project.kdp_description.x_findings__mutmut_88
+# _Writer.__init__ mutant 6, _Writer._close mutant 4: self.italic = False
+#   -> None. italic is only tested for truth (`if self.italic`, `not
+#   self.italic`); _open sets it to True.
+src/manuscripta/project/kdp_description.py:manuscripta.project.kdp_description.xǁ_Writerǁ__init____mutmut_6
+src/manuscripta/project/kdp_description.py:manuscripta.project.kdp_description.xǁ_Writerǁ_close__mutmut_4
+# _lay_out mutant 22: text.split("\n") -> split("XX\nXX"), so the text
+#   stays one piece and is stripped at its two ends only. At that point
+#   RUN_OF_WHITE has turned every run of white space into one space,
+#   AROUND_A_BLOCK has removed the white space on both sides of every
+#   block tag, and every newline in the text was put by END_OF_A_LINE
+#   right behind a block tag. So no line begins or ends with white space
+#   but the first and the last, which the strip of the whole text mends
+#   as well, and no line is empty but one after a last newline, which the
+#   strip removes before the newline is added again. Byte-identical.
+src/manuscripta/project/kdp_description.py:manuscripta.project.kdp_description.x__lay_out__mutmut_22
+# read mutant 6, main mutant 23: encoding="utf-8" -> "UTF-8". The same
+#   codec (codecs.lookup canonicalises case). The encoding=None / dropped
+#   siblings read 4 and main 19, 21 are A: killed under LC_ALL=C by
+#   test_the_description_is_read_as_utf_8_whatever_the_locale and
+#   test_the_conversion_writes_utf_8_whatever_the_locale.
+src/manuscripta/project/kdp_description.py:manuscripta.project.kdp_description.x_read__mutmut_6
+src/manuscripta/project/kdp_description.py:manuscripta.project.kdp_description.x_main__mutmut_23
+
+# --- check_translation: §14.8.1 — CLI help-text wording is incidental ---
+# The help=None / help-dropped siblings (parse_args 16, 19, 29, 33, 43,
+# 47, 53, 57, 65, 69), the description ones (3, 5) and the prog ones
+# (2, 4, 6, 7) are A: OPTIONS_WITH_HELP, test_the_files_have_help_text,
+# test_help_has_a_description_paragraph and
+# test_the_usage_names_the_command hold PRESENCE and the command's name.
+#
+# parse_args mutants 8/9/10: description XX-wrap / lower / upper.
+src/manuscripta/translation/check_translation.py:manuscripta.translation.check_translation.x_parse_args__mutmut_8
+src/manuscripta/translation/check_translation.py:manuscripta.translation.check_translation.x_parse_args__mutmut_9
+src/manuscripta/translation/check_translation.py:manuscripta.translation.check_translation.x_parse_args__mutmut_10
+# parse_args mutants 24/25: --source-ref help wording XX-wrap / upper.
+src/manuscripta/translation/check_translation.py:manuscripta.translation.check_translation.x_parse_args__mutmut_24
+src/manuscripta/translation/check_translation.py:manuscripta.translation.check_translation.x_parse_args__mutmut_25
+# parse_args mutants 38/39: --source-dir help wording XX-wrap / upper.
+src/manuscripta/translation/check_translation.py:manuscripta.translation.check_translation.x_parse_args__mutmut_38
+src/manuscripta/translation/check_translation.py:manuscripta.translation.check_translation.x_parse_args__mutmut_39
+# parse_args mutants 60/61: --config help wording XX-wrap / upper.
+src/manuscripta/translation/check_translation.py:manuscripta.translation.check_translation.x_parse_args__mutmut_60
+src/manuscripta/translation/check_translation.py:manuscripta.translation.check_translation.x_parse_args__mutmut_61
+# parse_args mutants 75/76: FILE help wording XX-wrap / upper.
+src/manuscripta/translation/check_translation.py:manuscripta.translation.check_translation.x_parse_args__mutmut_75
+src/manuscripta/translation/check_translation.py:manuscripta.translation.check_translation.x_parse_args__mutmut_76
+# parse_args mutants 15/18/22/23 (--source-ref), 28/32/36/37
+#   (--source-dir), 64/68/73/74 (the files): metavar None / dropped /
+#   XX-wrap / lower. A metavar is the name the help page shows for the
+#   value; the parser takes the same arguments into the same
+#   destinations. The page shows another name, which is --help rendering.
+src/manuscripta/translation/check_translation.py:manuscripta.translation.check_translation.x_parse_args__mutmut_15
+src/manuscripta/translation/check_translation.py:manuscripta.translation.check_translation.x_parse_args__mutmut_18
+src/manuscripta/translation/check_translation.py:manuscripta.translation.check_translation.x_parse_args__mutmut_22
+src/manuscripta/translation/check_translation.py:manuscripta.translation.check_translation.x_parse_args__mutmut_23
+src/manuscripta/translation/check_translation.py:manuscripta.translation.check_translation.x_parse_args__mutmut_28
+src/manuscripta/translation/check_translation.py:manuscripta.translation.check_translation.x_parse_args__mutmut_32
+src/manuscripta/translation/check_translation.py:manuscripta.translation.check_translation.x_parse_args__mutmut_36
+src/manuscripta/translation/check_translation.py:manuscripta.translation.check_translation.x_parse_args__mutmut_37
+src/manuscripta/translation/check_translation.py:manuscripta.translation.check_translation.x_parse_args__mutmut_64
+src/manuscripta/translation/check_translation.py:manuscripta.translation.check_translation.x_parse_args__mutmut_68
+src/manuscripta/translation/check_translation.py:manuscripta.translation.check_translation.x_parse_args__mutmut_73
+src/manuscripta/translation/check_translation.py:manuscripta.translation.check_translation.x_parse_args__mutmut_74
+
+# --- check_translation: Ad-hoc — a value that is set again, restated or only compared ---
+# parse mutants 3/4/5: the first values of language ("" -> None / "XXXX")
+#   and of block ([] -> None). Both names are assigned anew in the
+#   statement that opens a fence and are read only while a fence is open.
+src/manuscripta/translation/check_translation.py:manuscripta.translation.check_translation.x_parse__mutmut_3
+src/manuscripta/translation/check_translation.py:manuscripta.translation.check_translation.x_parse__mutmut_4
+src/manuscripta/translation/check_translation.py:manuscripta.translation.check_translation.x_parse__mutmut_5
+# closes mutant 6: stripped.strip(fence[0]) -> fence[1]. FENCE takes a
+#   fence of three or more of one character, so fence[1] is fence[0].
+src/manuscripta/translation/check_translation.py:manuscripta.translation.check_translation.x_closes__mutmut_6
+# without_comments mutants 8/9: the words of a formula become "\text{}"
+#   -> "XX\text{}XX" / "\tEXT{}". The result is shown nowhere: compare()
+#   asks only whether the two editions' lists are equal, and both went
+#   through the same replacement. Two texts are equal after one of the
+#   three replacements exactly when they are equal after the others,
+#   except for mutant 9 when an edition itself holds the literal
+#   "\tEXT{}", which FORMULA_TEXT does not match (the collision that
+#   §14.8.5 names for a placeholder); no such text is LaTeX.
+src/manuscripta/translation/check_translation.py:manuscripta.translation.check_translation.x_without_comments__mutmut_8
+src/manuscripta/translation/check_translation.py:manuscripta.translation.check_translation.x_without_comments__mutmut_9
+# facts mutants 36/41: ANCHOR.sub(" ") / BARE_URL.sub(" ") -> "XX XX".
+#   After these two lines the prose is read once more, for its runs of
+#   digits. The replacement holds no digit and still a space, so no two
+#   runs join and none is added.
+src/manuscripta/translation/check_translation.py:manuscripta.translation.check_translation.x_facts__mutmut_36
+src/manuscripta/translation/check_translation.py:manuscripta.translation.check_translation.x_facts__mutmut_41
+# outside_comments mutant 2: inside = False -> None. Only tested for
+#   truth (`if inside`).
+src/manuscripta/translation/check_translation.py:manuscripta.translation.check_translation.x_outside_comments__mutmut_2
+# compare mutants 49/52: zip(..., strict=False) -> strict=None / dropped.
+#   False is zip's own default and None is as false.
+src/manuscripta/translation/check_translation.py:manuscripta.translation.check_translation.x_compare__mutmut_49
+src/manuscripta/translation/check_translation.py:manuscripta.translation.check_translation.x_compare__mutmut_52
+# read_wording mutant 27: pattern.sub(entry["translation"], "") ->
+#   "XXXX". The call is there to make re read the replacement against
+#   the pattern's groups, which it does before it looks at the text; its
+#   result is thrown away. A replacement that is read without an error
+#   expands without one (a group that took no part is empty).
+src/manuscripta/translation/check_translation.py:manuscripta.translation.check_translation.x_read_wording__mutmut_27
+# git mutants 3/6: subprocess.run(..., check=False) -> check=None /
+#   dropped. False is run's own default and None is as false.
+src/manuscripta/translation/check_translation.py:manuscripta.translation.check_translation.x_git__mutmut_3
+src/manuscripta/translation/check_translation.py:manuscripta.translation.check_translation.x_git__mutmut_6
+# parse_args mutant 56: --config `default=None` dropped. None is
+#   argparse's own default for an optional without one.
+src/manuscripta/translation/check_translation.py:manuscripta.translation.check_translation.x_parse_args__mutmut_56
+# read_exceptions mutant 12, decoded mutant 3: "utf-8" -> "UTF-8". The
+#   same codec (codecs.lookup canonicalises case). The encoding=None
+#   sibling read_exceptions 10 is A: killed under LC_ALL=C by
+#   test_the_config_file_is_read_as_utf_8_whatever_the_locale.
+src/manuscripta/translation/check_translation.py:manuscripta.translation.check_translation.x_read_exceptions__mutmut_12
+src/manuscripta/translation/check_translation.py:manuscripta.translation.check_translation.x_decoded__mutmut_3
