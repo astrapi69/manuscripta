@@ -1,5 +1,8 @@
 # manuscripta
 
+[![PyPI](https://img.shields.io/pypi/v/manuscripta.svg)](https://pypi.org/project/manuscripta/)
+[![TestPyPI](https://img.shields.io/pypi/v/manuscripta.svg?pypiBaseUrl=https://test.pypi.org&label=TestPyPI)](https://test.pypi.org/project/manuscripta/)
+[![Python](https://img.shields.io/pypi/pyversions/manuscripta.svg)](https://pypi.org/project/manuscripta/)
 [![tests](https://github.com/astrapi69/manuscripta/actions/workflows/tests.yml/badge.svg)](https://github.com/astrapi69/manuscripta/actions/workflows/tests.yml)
 [![coverage](https://codecov.io/gh/astrapi69/manuscripta/graph/badge.svg)](https://codecov.io/gh/astrapi69/manuscripta)
 [![mutation testing](https://github.com/astrapi69/manuscripta/actions/workflows/mutation.yml/badge.svg)](https://github.com/astrapi69/manuscripta/actions/workflows/mutation.yml)
