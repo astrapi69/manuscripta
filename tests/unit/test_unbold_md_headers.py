@@ -1,15 +1,13 @@
 # tests/test_unbold_md_headers.py
 import argparse
-import locale
-import re
 import sys
-from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
 
 pytestmark = pytest.mark.unit
 
+from helpers.cli import c_locale, help_page, option_help_text
 import manuscripta.markdown.unbold_headers as m
 
 
@@ -21,21 +19,6 @@ def write(p: Path, text: str, enc: str = "utf-8"):
 
 def read(p: Path) -> str:
     return p.read_text(encoding="utf-8")
-
-
-@contextmanager
-def c_locale(monkeypatch):
-    """The C locale for the block: its codec is ASCII, so a file read or
-    written with the locale default instead of the encoding given cannot
-    carry an umlaut."""
-    saved = locale.setlocale(locale.LC_ALL)
-    monkeypatch.setenv("LC_ALL", "C")
-    monkeypatch.setenv("LANG", "C")
-    locale.setlocale(locale.LC_ALL, "C")
-    try:
-        yield
-    finally:
-        locale.setlocale(locale.LC_ALL, saved)
 
 
 MIXED_SRC = """# **Main Title**
@@ -662,36 +645,7 @@ def test_main_reads_and_writes_utf8_under_c_locale(tmp_path, monkeypatch):
 
 def help_output(monkeypatch, capsys) -> str:
     """The --help page, rendered wide enough that no entry wraps."""
-    monkeypatch.setenv("COLUMNS", "200")
-    with pytest.raises(SystemExit) as exit_info:
-        m.main(["--help"])
-    assert exit_info.value.code == 0
-    return capsys.readouterr().out
-
-
-def option_help_text(help_out: str, flag: str) -> str:
-    """The help text argparse attached to the listing entry of ``flag`` (""
-    when the entry carries none)."""
-    sections = re.split(
-        r"^(?:positional arguments|options):$", help_out, maxsplit=1, flags=re.M
-    )
-    lines = sections[1].splitlines()
-    for i, line in enumerate(lines):
-        entry = line.strip()
-        if re.match(re.escape(flag) + r"(?=[\s,]|$)", entry):
-            parts = re.split(r"\s{2,}", entry, maxsplit=1)
-            if len(parts) > 1:
-                return parts[1]
-            # a wide invocation pushes its text onto a deeper-indented line;
-            # without text the next line is the next entry, indented alike
-            following = lines[i + 1] if i + 1 < len(lines) else ""
-            deeper = indentation(following) > indentation(line)
-            return following.strip() if deeper else ""
-    raise AssertionError(f"{flag} is not listed")
-
-
-def indentation(line: str) -> int:
-    return len(line) - len(line.lstrip())
+    return help_page(m.main, monkeypatch, capsys)
 
 
 # Each row: an argument whose --help entry must carry some help text; what the

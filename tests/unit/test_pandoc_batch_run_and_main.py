@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 pytestmark = pytest.mark.unit
+from helpers.cli import help_page
 import manuscripta.utils.pandoc_batch as mod
 
 
@@ -459,12 +460,8 @@ def test_parse_args_rejects(monkeypatch, capsys, argv, fragment):
 
 def help_output(monkeypatch, capsys) -> str:
     """The --help page, rendered wide enough that no entry wraps."""
-    monkeypatch.setenv("COLUMNS", "200")
     monkeypatch.setattr(mod, "load_defaults", lambda: {})
-    with pytest.raises(SystemExit) as ex:
-        mod.parse_args(["--help"])
-    assert ex.value.code == 0
-    return capsys.readouterr().out
+    return help_page(mod.parse_args, monkeypatch, capsys)
 
 
 def option_help_text(help_out: str, flag: str) -> str:

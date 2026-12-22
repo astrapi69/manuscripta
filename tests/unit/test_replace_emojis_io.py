@@ -3,25 +3,10 @@ import pytest
 pytestmark = pytest.mark.unit
 
 # tests/test_replace_emojis_io.py
-import locale
-from contextlib import contextmanager
 from pathlib import Path
 
+from helpers.cli import c_locale
 from manuscripta.markdown.emojis import process_file
-
-
-@contextmanager
-def c_locale(monkeypatch):
-    """LC_ALL=C for the block: the locale codec is ASCII and can carry no
-    non-ASCII text, so a read or write that relies on it fails."""
-    saved = locale.setlocale(locale.LC_ALL)
-    monkeypatch.setenv("LC_ALL", "C")
-    monkeypatch.setenv("LANG", "C")
-    locale.setlocale(locale.LC_ALL, "C")
-    try:
-        yield
-    finally:
-        locale.setlocale(locale.LC_ALL, saved)
 
 
 # Each row: the text of a.md, overwrite?, the replacements counted, the file

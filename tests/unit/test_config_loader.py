@@ -4,8 +4,6 @@ working directory (the book repository root)."""
 
 from __future__ import annotations
 
-import locale
-from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
@@ -13,6 +11,7 @@ import yaml
 
 pytestmark = pytest.mark.unit
 
+from helpers.cli import c_locale
 from manuscripta.config.loader import (
     CONFIG_DIR,
     EXPORT_SETTINGS_FILE,
@@ -21,20 +20,6 @@ from manuscripta.config.loader import (
     load_voice_settings,
     load_yaml,
 )
-
-
-@contextmanager
-def c_locale(monkeypatch):
-    """LC_ALL=C for the block: the locale codec is ASCII and can carry no
-    non-ASCII text, so a read that relies on it fails."""
-    saved = locale.setlocale(locale.LC_ALL)
-    monkeypatch.setenv("LC_ALL", "C")
-    monkeypatch.setenv("LANG", "C")
-    locale.setlocale(locale.LC_ALL, "C")
-    try:
-        yield
-    finally:
-        locale.setlocale(locale.LC_ALL, saved)
 
 
 # ---------------------------------------------------------------------------

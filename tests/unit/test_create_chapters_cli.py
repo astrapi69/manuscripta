@@ -16,6 +16,7 @@ import pytest
 
 pytestmark = pytest.mark.unit
 
+from helpers.cli import help_page
 import manuscripta.project.chapters as ch
 from manuscripta.project.chapters import (
     DEFAULT_PATTERN,
@@ -301,11 +302,7 @@ def test_parser_rejects(argv, text, capsys):
 
 def help_output(monkeypatch, capsys) -> str:
     """The --help page, rendered wide enough that no entry wraps."""
-    monkeypatch.setenv("COLUMNS", "200")
-    with pytest.raises(SystemExit) as exc:
-        _parse_args(["--help"])
-    assert exc.value.code == 0
-    return capsys.readouterr().out
+    return help_page(_parse_args, monkeypatch, capsys)
 
 
 def option_help_text(help_out: str, flag: str) -> str:

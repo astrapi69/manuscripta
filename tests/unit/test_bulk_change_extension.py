@@ -8,6 +8,7 @@ import re
 import subprocess
 import sys
 
+from helpers.cli import help_page
 from manuscripta.utils.bulk_extension import change_extension, main  # <- fixed import
 
 DATA = b"data"
@@ -376,11 +377,7 @@ def test_dry_run_lists_every_planned_rename_in_order(tmp_path: Path, capsys):
 
 def help_output(monkeypatch, capsys) -> str:
     """The --help page, rendered wide enough that no entry wraps."""
-    monkeypatch.setenv("COLUMNS", "200")
-    with pytest.raises(SystemExit) as ex:
-        main(["--help"])
-    assert ex.value.code == 0
-    return capsys.readouterr().out
+    return help_page(main, monkeypatch, capsys)
 
 
 def option_help_text(help_out: str, flag: str) -> str:

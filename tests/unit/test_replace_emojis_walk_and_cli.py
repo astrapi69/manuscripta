@@ -3,31 +3,16 @@ import pytest
 pytestmark = pytest.mark.unit
 
 # tests/test_replace_emojis_walk_and_cli.py
-import locale
 import re
 import runpy
 import sys
-from contextlib import contextmanager
 from pathlib import Path
 
+from helpers.cli import c_locale, help_page
 import manuscripta.markdown.emojis as repl
 
 PROG = "replace-emojis"
 MAP = "{'🔥': '+++', '📈': '↑', '📉': '↓'}"
-
-
-@contextmanager
-def c_locale(monkeypatch):
-    """LC_ALL=C for the block: the locale codec is ASCII and can carry no
-    non-ASCII text, so a read or write that relies on it fails."""
-    saved = locale.setlocale(locale.LC_ALL)
-    monkeypatch.setenv("LC_ALL", "C")
-    monkeypatch.setenv("LANG", "C")
-    locale.setlocale(locale.LC_ALL, "C")
-    try:
-        yield
-    finally:
-        locale.setlocale(locale.LC_ALL, saved)
 
 
 def seed(root: Path, files: dict[str, str]) -> None:
@@ -275,11 +260,7 @@ def test_cli_reads_and_writes_utf8_by_default_under_c_locale(
 
 def help_output(monkeypatch, capsys) -> str:
     """The --help page, rendered wide enough that no entry wraps."""
-    monkeypatch.setenv("COLUMNS", "200")
-    with pytest.raises(SystemExit) as exc:
-        repl.parse_args(["--help"])
-    assert exc.value.code == 0
-    return capsys.readouterr().out
+    return help_page(repl.parse_args, monkeypatch, capsys)
 
 
 def option_help_text(help_out: str, flag: str) -> str:

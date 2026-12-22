@@ -3,9 +3,8 @@ import pytest
 pytestmark = pytest.mark.unit
 
 # tests/test_convert_links_to_plain_text.py
-import locale
-from contextlib import contextmanager
 from pathlib import Path
+from helpers.cli import c_locale
 from manuscripta.markdown.links_to_plain import (
     convert_links_in_text,
     convert_file,
@@ -16,21 +15,6 @@ from manuscripta.markdown.links_to_plain import (
 def write(p: Path, text: str):
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(text, encoding="utf-8")
-
-
-@contextmanager
-def c_locale(monkeypatch):
-    """The C locale for the block: its codec is ASCII, so a file read or
-    written with the locale default instead of UTF-8 cannot carry an
-    umlaut."""
-    saved = locale.setlocale(locale.LC_ALL)
-    monkeypatch.setenv("LC_ALL", "C")
-    monkeypatch.setenv("LANG", "C")
-    locale.setlocale(locale.LC_ALL, "C")
-    try:
-        yield
-    finally:
-        locale.setlocale(locale.LC_ALL, saved)
 
 
 # Each row: text, the text with its links converted, the links counted
