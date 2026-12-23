@@ -191,6 +191,28 @@ def test_detect_next_start(entries, start, tmp_path):
     assert _detect_next_start(chapter_dir, DEFAULT_PATTERN) == start
 
 
+@pytest.mark.parametrize(
+    "directory_first", [True, False], ids=["directory-first", "file-first"]
+)
+def test_detect_next_start_whatever_the_listing_order(
+    directory_first, tmp_path, monkeypatch
+):
+    """A directory is skipped wherever the listing puts it, and the files
+    behind it still count.
+
+    The order of ``iterdir`` is the file system's, so the row
+    ``a-directory-with-a-matching-name-is-ignored`` above meets one order or
+    the other by chance; here the test sets it.
+    """
+    chapter_dir = chapters_of(tmp_path)
+    seed(chapter_dir, ["02-chapter.md", "05-chapter.md/"])
+    listing = sorted(
+        chapter_dir.iterdir(), key=lambda entry: entry.is_file() == directory_first
+    )
+    monkeypatch.setattr(Path, "iterdir", lambda self: iter(listing))
+    assert _detect_next_start(chapter_dir, DEFAULT_PATTERN) == 3
+
+
 # ---------------------------------------------------------------------------
 # create_chapter_files over an existing chapter directory
 # ---------------------------------------------------------------------------
