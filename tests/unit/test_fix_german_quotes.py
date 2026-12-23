@@ -1017,19 +1017,20 @@ class TestProcessFile:
         assert OFF in page
         assert ON in page
 
-    def test_the_help_page_splits_a_switch_at_eighty_columns(self, monkeypatch, capsys):
-        """Today the help page wraps the sentence on the switch like prose:
-        at 80 columns, the width without a terminal, the line that switches
-        on again is split behind its "on", and neither comment stands on a
-        line of its own."""
-        monkeypatch.setenv("COLUMNS", "80")
+    @pytest.mark.parametrize("columns", ["40", "80", "200"])
+    def test_the_help_page_shows_each_switch_on_a_line_of_its_own(
+        self, columns, monkeypatch, capsys
+    ):
+        """--help shows each comment line whole and alone on its line, as it
+        is typed, whatever the width of the terminal: 80 columns is the
+        width without one."""
+        monkeypatch.setenv("COLUMNS", columns)
         monkeypatch.setattr(sys, "argv", ["fix-german-quotes", "--help"])
         with pytest.raises(SystemExit):
             parse_args()
         lines = [line.strip() for line in capsys.readouterr().out.splitlines()]
-        assert OFF not in lines
-        assert ON not in lines
-        assert any(line.endswith("<!-- quotes: on") for line in lines)
+        assert OFF in lines
+        assert ON in lines
 
 
 # ---------------------------------------------------------------------------
