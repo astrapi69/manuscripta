@@ -43,11 +43,12 @@ heading or a table row is converted as a whole, so a quotation that a
 hard line wrap split across two lines is still closed correctly. Blank
 lines end a paragraph; YAML frontmatter and fenced code blocks are never
 touched. A code fence is a line that starts with three backticks in its
-first column, and every such line opens or closes a block. A block that
-is fenced another way (indented as inside a list item, with tildes,
-behind the > of a block quote, or with three backticks inside a block of
-four) is not known as code: its quotation marks are converted like text,
-and a switch line in it (below) is read as a switch. A line that starts
+first column, and outside a comment every such line opens or closes a
+block. A block that is fenced another way (indented as inside a list
+item, with tildes, behind the > of a block quote, or with three backticks
+inside a block of four) is not known as code: its quotation marks are
+converted like text, and a line in it that holds nothing but a switch
+(below) is read as a switch. A line that starts
 with three backticks without being a fence, such as a code span of three
 backticks at the start of a line, opens or closes a block all the same:
 what stands behind a line that opens is left as it is, up to the next
@@ -58,13 +59,22 @@ over several lines, blank lines included: a reader never sees it, and a
 tool may read it as data. A comment runs from <!-- to the next -->,
 wherever it opens (<!--> and <!---> are whole comments), so a <!-- that
 lacks its --> takes the text up to the --> of a later comment, without a
-warning. Of a code span of single backticks within one line and a
-comment, the one that opens first counts: a <!-- in such a code span
-opens no comment, and a backtick in a comment opens no code span. A
-block does not end inside a comment. Double quotes around a comment are
-paired as if it were not there; for a single quote the characters right
-beside it decide, those of the comment included. A comment that is never
+warning. A block does not end inside a comment: a blank line, a code
+fence and a switch line there are comment text. A comment that is never
 closed reaches to the end of the file, and the command warns about it.
+A quotation mark inside a comment does not count when the marks around
+it are paired.
+
+Where a comment meets a code span, a single quote or an attribute value:
+a code span is known only as two single backticks with text between them
+in one line, paired as they come from the left, so a <!-- between such a
+pair opens no comment, a backtick in a comment opens no code span, and a
+code span of two or more backticks shifts the pairs behind it. For a
+straight single quote (not converted in the German style) the characters
+right beside it decide, those of a comment included. An attribute value
+(key="...") is protected from its opening mark to the next " of the
+line, also when it opens inside a comment or a code span, so it can
+reach out of one.
 
 A passage that has to stay as written, such as a block quote that quotes
 technical text word for word, goes between two comment lines:
