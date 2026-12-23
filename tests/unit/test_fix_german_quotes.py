@@ -1058,6 +1058,15 @@ class TestProcessFile:
         assert len(warnings) == 2
         assert stats["warnings"] == 2
 
+    def test_an_open_code_block_is_counted_with_the_other_warnings(self):
+        """The warning for a code block that is never closed adds to the
+        count, it does not replace it."""
+        stats = make_stats()
+        warnings: list[str] = []
+        process_file('"auf\n\n```\n"code"', stats, warnings)
+        assert len(warnings) == 2
+        assert stats["warnings"] == 2
+
     def test_the_help_page_names_the_switch(self, monkeypatch, capsys):
         """--help shows the two comment lines as they are written (#51)."""
         monkeypatch.setenv("COLUMNS", "200")
