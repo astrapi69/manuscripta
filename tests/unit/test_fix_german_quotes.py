@@ -678,12 +678,15 @@ PROCESS_FILE_CASES = [
         {},
         id="frontmatter-only",
     ),
-    # Unclosed code block: everything from ``` onward stays protected.
+    # Unclosed code block: everything from ``` onward stays protected, and
+    # the command says so.
     pytest.param(
         '"before"\n```\n"inside"\n"also inside"',
         f'{de("before")}\n```\n"inside"\n"also inside"',
-        [],
-        {},
+        [
+            "Line 2: the code fence is never closed - the text below it was left as it is"
+        ],
+        {"warnings": 1},
         id="unclosed-code-block",
     ),
     pytest.param(
