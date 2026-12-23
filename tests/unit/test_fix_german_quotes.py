@@ -1017,6 +1017,21 @@ class TestProcessFile:
         assert OFF in page
         assert ON in page
 
+    @pytest.mark.parametrize("columns", ["40", "80", "200"])
+    def test_the_help_page_shows_each_switch_on_a_line_of_its_own(
+        self, columns, monkeypatch, capsys
+    ):
+        """--help shows each comment line whole and alone on its line, as it
+        is typed, whatever the width of the terminal: 80 columns is the
+        width without one."""
+        monkeypatch.setenv("COLUMNS", columns)
+        monkeypatch.setattr(sys, "argv", ["fix-german-quotes", "--help"])
+        with pytest.raises(SystemExit):
+            parse_args()
+        lines = [line.strip() for line in capsys.readouterr().out.splitlines()]
+        assert OFF in lines
+        assert ON in lines
+
 
 # ---------------------------------------------------------------------------
 # collect_files (directory support)

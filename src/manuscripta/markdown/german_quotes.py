@@ -278,8 +278,12 @@ def parse_args(style: QuoteStyle = GERMAN):
     parser = argparse.ArgumentParser(
         description="Converts quotation marks in Markdown files "
         f"to {style.name} typographic style.",
-        epilog=f"A passage between the comment lines {SWITCH_OFF} and "
-        f"{SWITCH_ON}, each on a line of its own, is left as it is.",
+        # Laid out by hand and not wrapped, so that each switch stands whole
+        # on a line of its own at any width of the terminal
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="A passage between two comment lines, each on a line of its "
+        "own, is left\nas it is:\n\n"
+        f"  {SWITCH_OFF}\n  {SWITCH_ON}",
     )
     parser.add_argument(
         "input",
