@@ -135,6 +135,7 @@ PROTECTED_REGION_CASES = [
         ['`"c"`'],
         id="inline-code-inside-a-block-is-still-protected",
     ),
+    pytest.param('a <!-- "b" --> c', [], id="html-comment"),
 ]
 
 
@@ -759,6 +760,61 @@ PROCESS_FILE_CASES = [
         ],
         {"warnings": 1, "lines_changed": 1},
         id="switched-off-to-the-end-warns",
+    ),
+    # An HTML comment is converted like the text around it
+    pytest.param(
+        'Satz. <!-- Notiz "roh" -->',
+        f'Satz. <!-- Notiz {de("roh")} -->',
+        [],
+        {"straight_double": 1, "lines_changed": 1},
+        id="comment-in-a-line",
+    ),
+    pytest.param(
+        '<!-- tool: {"key": "value"} -->\n\n"Text"',
+        "<!-- tool: {" + de("key") + ": " + de("value") + "} -->\n\n" + de("Text"),
+        [],
+        {"straight_double": 3, "lines_changed": 2},
+        id="comment-that-a-tool-reads",
+    ),
+    pytest.param(
+        '<!-- erste "Zeile"\nzweite "Zeile" -->',
+        f'<!-- erste {de("Zeile")}\nzweite {de("Zeile")} -->',
+        [],
+        {"straight_double": 2, "lines_changed": 2},
+        id="comment-over-two-lines",
+    ),
+    pytest.param(
+        '<!--\n"a"\n\n"b"\n-->\n\n"Text"',
+        f'<!--\n{de("a")}\n\n{de("b")}\n-->\n\n{de("Text")}',
+        [],
+        {"straight_double": 3, "lines_changed": 3},
+        id="comment-over-a-blank-line",
+    ),
+    # A quotation mark inside a comment counts for the pairs outside it
+    pytest.param(
+        'Er sagte "Hallo". <!-- 3" breit -->',
+        'Er sagte "Hallo". <!-- 3" breit -->',
+        [unpaired("Line 1", 'Er sagte "Hallo". <!-- 3" breit -->', 3)],
+        {"straight_double": 0, "warnings": 1},
+        id="quotation-mark-in-a-comment-and-the-pairs-outside",
+    ),
+    # A code fence and a switch inside a comment are a fence and a switch
+    pytest.param(
+        '<!--\n```\n"x"\n```\n"y" -->',
+        f'<!--\n```\n"x"\n```\n{de("y")} -->',
+        [],
+        {"straight_double": 1, "lines_changed": 1},
+        id="code-fence-inside-a-comment",
+    ),
+    pytest.param(
+        f'<!--\n{OFF}\n"a"',
+        f'<!--\n{OFF}\n"a"',
+        [
+            f"Line 2: {OFF} is never switched on again "
+            "- the text below it was left as it is"
+        ],
+        {"straight_double": 0, "warnings": 1},
+        id="switch-inside-a-comment",
     ),
 ]
 
