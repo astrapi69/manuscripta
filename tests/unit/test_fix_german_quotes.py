@@ -964,6 +964,16 @@ PROCESS_FILE_CASES = [
         {"warnings": 0},
         id="open-comment-runs-to-the-end-of-a-later-one",
     ),
+    # Backticks are paired as they come from the left, and a span of two
+    # backticks is not known as one: behind it the pairs are shifted, so the
+    # <!-- that stands in a code span for a reader opens a comment
+    pytest.param(
+        '``a`` `<!--` "x"',
+        '``a`` `<!--` "x"',
+        ["Line 1: <!-- is never closed - the text behind it was left as it is"],
+        {"warnings": 1},
+        id="double-backtick-span-shifts-the-pairs-behind-it",
+    ),
 ]
 
 
@@ -1005,6 +1015,18 @@ class TestProcessFile:
         process_file('"auf\n\nText <!-- offen', stats, warnings)
         assert len(warnings) == 2
         assert stats["warnings"] == 2
+
+    def test_an_attribute_value_reaches_out_of_a_comment(self):
+        """An attribute value is protected from its opening mark to the next
+        double quote of the line, also when it opens inside a comment: the
+        mark behind the comment is taken for its end, the one before the
+        comment stays alone, and the line is left as it is with a warning."""
+        content = '"a <!-- x=" --> b"'
+        stats = make_stats()
+        warnings: list[str] = []
+        assert process_file(content, stats, warnings) == content
+        assert len(warnings) == 1
+        assert stats["straight_double"] == 0
 
     def test_the_help_page_names_the_switch(self, monkeypatch, capsys):
         """--help shows the two comment lines as they are written (#51)."""
