@@ -42,15 +42,22 @@ Quotes are paired per block, not per line: a paragraph, a list item, a
 heading or a table row is converted as a whole, so a quotation that a
 hard line wrap split across two lines is still closed correctly. Blank
 lines end a paragraph; YAML frontmatter and fenced code blocks are never
-touched.
+touched. A code fence is a line that starts with three backticks in its
+first column, and every such line opens or closes a block. A block that
+is fenced another way (indented as inside a list item, with tildes,
+behind the > of a block quote, or with three backticks inside a block of
+four) is not known as code: its quotation marks are converted like text.
 
 An HTML comment (<!-- ... -->) is left as it is as well, in a line or
 over several lines, blank lines included: a reader never sees it, and a
-tool may read it as data. Inline code comes first, so a <!-- in
-backticks opens no comment. A block does not end inside a comment, and
-the quotes around a comment are paired as if it were not there. A
-comment that is never closed reaches to the end of the file, and the
-command warns about it.
+tool may read it as data. A comment runs from <!-- to the next -->,
+wherever it opens (<!--> and <!---> are whole comments). Inline code
+comes first, so a <!-- in a code span of single backticks within one
+line opens no comment. A block does not end inside a comment. Double
+quotes around a comment are paired as if it were not there; for a single
+quote the characters right beside it decide, those of the comment
+included. A comment that is never closed reaches to the end of the file,
+and the command warns about it.
 
 A passage that has to stay as written, such as a block quote that quotes
 technical text word for word, goes between two comment lines:
