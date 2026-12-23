@@ -369,20 +369,20 @@ PROCESS_CASES = [
         [],
         id="spanish-switched-off-passage-preserved",
     ),
-    # An HTML comment is converted like the text around it
+    # An HTML comment is left as it is, quotes and French spacing alike
     pytest.param(
         FRENCH,
         "Quoi ?\n\n<!-- note: brut -->",
-        f"Quoi{NB}?\n\n<!-- note{NB}: brut -->",
-        {"punctuation_space": 2, "lines_changed": 2},
+        f"Quoi{NB}?\n\n<!-- note: brut -->",
+        {"punctuation_space": 1, "lines_changed": 1},
         [],
         id="french-comment",
     ),
     pytest.param(
         SPANISH,
         '<!-- nota "cruda" -->\n\n"Hola"',
-        f"<!-- nota {es('cruda')} -->\n\n{es('Hola')}",
-        {"straight_double": 2, "lines_changed": 2},
+        f"<!-- nota \"cruda\" -->\n\n{es('Hola')}",
+        {"straight_double": 1, "lines_changed": 1},
         [],
         id="spanish-comment",
     ),

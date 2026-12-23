@@ -44,6 +44,14 @@ hard line wrap split across two lines is still closed correctly. Blank
 lines end a paragraph; YAML frontmatter and fenced code blocks are never
 touched.
 
+An HTML comment (<!-- ... -->) is left as it is as well, in a line or
+over several lines, blank lines included: a reader never sees it, and a
+tool may read it as data. Inline code comes first, so a <!-- in
+backticks opens no comment. A block does not end inside a comment, and
+the quotes around a comment are paired as if it were not there. A
+comment that is never closed reaches to the end of the file, and the
+command warns about it.
+
 A passage that has to stay as written, such as a block quote that quotes
 technical text word for word, goes between two comment lines:
 
@@ -234,6 +242,15 @@ SWITCH_OFF = "<!-- quotes: off -->"
 SWITCH_ON = "<!-- quotes: on -->"
 _SWITCH_RE = re.compile(r"^\s*<!--\s*quotes:\s*(off|on)\s*-->\s*$", re.IGNORECASE)
 
+# An inline code span or an HTML comment, whichever opens first: a <!-- in
+# backticks is code, a backtick in a comment is comment. A comment is <!-->,
+# <!---> or <!-- up to the next --> (CommonMark 0.31.2, section 6.6); one
+# that is never closed reaches to the end of the text, and only then does
+# the group "open" take part in the match.
+_CODE_OR_COMMENT_RE = re.compile(
+    r"`[^`\n]+`|<!--(?:-?>|.*?(?:-->|(?P<open>\Z)))", re.DOTALL
+)
+
 # Shown between the lines of a multi-line block in a warning's context excerpt
 CONTEXT_LINE_SEPARATOR = " \u23ce "  # " ⏎ "
 
@@ -304,17 +321,19 @@ def is_in_frontmatter(lines: list[str], line_idx: int) -> bool:
 def mask_protected_regions(line: str) -> list[tuple[int, int]]:
     """
     Return a list of (start, end) ranges that must not be modified:
-    inline code spans and HTML attribute values.
+    inline code spans, HTML comments and HTML attribute values.
 
     ``line`` may be a whole block with embedded line breaks; a protected
-    region never spans a line break, except an attribute value inside an
-    HTML tag: a descriptive alt text is often longer than the wrap width,
-    so the tag and the value run over several lines (#43).
+    region never spans a line break, with two exceptions. An HTML comment
+    runs to its ``-->`` wherever that stands, and to the end of the text
+    when it is never closed. An attribute value inside an HTML tag does
+    too: a descriptive alt text is often longer than the wrap width, so
+    the tag and the value run over several lines (#43).
     """
     protected = []
 
-    # Inline code: `...`
-    for m in re.finditer(r"`[^`\n]+`", line):
+    # Inline code `...` and HTML comments <!-- ... -->
+    for m in _CODE_OR_COMMENT_RE.finditer(line):
         protected.append((m.start(), m.end()))
 
     # HTML attributes: key="..." or key='...'
@@ -934,6 +953,14 @@ def conversion_switch(line: str) -> str | None:
     return m.group(1).lower() if m else None
 
 
+def ends_inside_comment(text: str) -> bool:
+    """Return True when ``text`` opens an HTML comment and does not close it.
+
+    A ``<!--`` inside an inline code span opens none.
+    """
+    return any(m.group("open") is not None for m in _CODE_OR_COMMENT_RE.finditer(text))
+
+
 def process_file(
     content: str, stats: dict, warnings: list, style: QuoteStyle = GERMAN
 ) -> str:
@@ -949,6 +976,12 @@ def process_file(
     row. Each block is converted as a whole, so a quotation that a hard
     line wrap split across two lines is still paired correctly. Line
     numbers in warnings are 1-based file line numbers.
+
+    An HTML comment stays as it is (see ``mask_protected_regions``). While
+    one is open, every line belongs to the running block, whatever it looks
+    like: a blank line, a code fence or a switch inside a comment is
+    comment text, and no block ends there. A comment that is never closed
+    reaches to the end of the file and gets a warning.
     """
     lines = content.split("\n")
     result_lines: list[str] = []
@@ -956,6 +989,7 @@ def process_file(
     in_code_block = False
     in_frontmatter = False
     off_since: int | None = None  # file line of the switch that is in force
+    comment_since: int | None = None  # file line of the <!-- that is open
 
     block: list[str] = []
     block_start = 1  # 1-based file line number of block[0]
@@ -986,6 +1020,15 @@ def process_file(
             if stripped == "---":
                 in_frontmatter = False
             result_lines.append(line)
+            continue
+
+        # An HTML comment that is still open takes every line up to the
+        # one with its -->; behind that, the same line can open the next
+        if comment_since is not None:
+            block.append(line)
+            if "-->" in line:
+                behind = line.partition("-->")[2]
+                comment_since = line_num if ends_inside_comment(behind) else None
             continue
 
         # Fenced code blocks (```): the fence lines and everything inside
@@ -1028,7 +1071,9 @@ def process_file(
         if not block:
             block_start = line_num
         block.append(line)
-        if is_single_line_block(line):
+        if ends_inside_comment(line):
+            comment_since = line_num
+        elif is_single_line_block(line):
             flush_block()
 
     flush_block()
@@ -1036,6 +1081,12 @@ def process_file(
         warnings.append(
             f"{format_line_range(off_since)}: {SWITCH_OFF} is never switched "
             "on again - the text below it was left as it is"
+        )
+        stats["warnings"] += 1
+    if comment_since is not None:
+        warnings.append(
+            f"{format_line_range(comment_since)}: <!-- is never closed "
+            "- the text behind it was left as it is"
         )
         stats["warnings"] += 1
     return "\n".join(result_lines)

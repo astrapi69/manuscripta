@@ -363,11 +363,11 @@ PROCESS_CASES = [
         [],
         id="switched-off-passage-preserved",
     ),
-    # An HTML comment is converted like the text around it
+    # An HTML comment is left as it is
     pytest.param(
         '<!-- note "raw" -->\n\n"Yes."',
-        f"<!-- note {OD}raw{CD} -->\n\n{OD}Yes.{CD}",
-        {"straight_double": 2, "lines_changed": 2},
+        f'<!-- note "raw" -->\n\n{OD}Yes.{CD}',
+        {"straight_double": 1, "lines_changed": 1},
         [],
         id="comment",
     ),
