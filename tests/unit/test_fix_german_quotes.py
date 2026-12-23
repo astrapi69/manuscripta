@@ -727,6 +727,20 @@ PROCESS_FILE_CASES = [
         {},
         id="switch-case-is-free",
     ),
+    pytest.param(
+        '<!-- quotes : off -->\n"roh"\n<!-- quotes : on -->\n"Text"',
+        f'<!-- quotes : off -->\n"roh"\n<!-- quotes : on -->\n{de("Text")}',
+        [],
+        {},
+        id="switch-with-a-space-before-the-colon",
+    ),
+    pytest.param(
+        '<!-- quotes\u00a0: off -->\n"roh"\n<!-- quotes\u00a0: on -->\n"Text"',
+        f'<!-- quotes\u00a0: off -->\n"roh"\n<!-- quotes\u00a0: on -->\n{de("Text")}',
+        [],
+        {},
+        id="switch-with-a-no-break-space-before-the-colon",
+    ),
     # Only a line that is nothing but the comment switches
     pytest.param(
         f'{OFF} "danach"\n\n"Text"',

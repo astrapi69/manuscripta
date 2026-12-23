@@ -460,7 +460,7 @@ MAIN_CASES = [
         "'Tis true.",
         ["--dry-run"],
         "'Tis true.",
-        "Warnings (asymmetric):      1",
+        "Warnings:                   1",
         "a.md] Line 1: Asymmetric straight quotation mark (')",
         id="dry-run-reports-unclosed-single-quote",
     ),
