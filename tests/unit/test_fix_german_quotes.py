@@ -19,6 +19,7 @@ from manuscripta.markdown.german_quotes import (
     EN_OPEN_DOUBLE,
     EN_OPEN_SINGLE,
     STRAIGHT_DOUBLE,
+    closes_fence,
     collect_files,
     find_quote_positions,
     format_context,
@@ -30,6 +31,7 @@ from manuscripta.markdown.german_quotes import (
     main,
     make_stats,
     mask_protected_regions,
+    opening_fence,
     parse_args,
     print_diff,
     print_stats,
@@ -505,54 +507,54 @@ PROCESS_FILE_CASES = [
         {},
         id="fenced-code-with-language",
     ),
-    # Today a fence is a line that starts with three backticks in its first
-    # column, and every such line opens or closes: the code of any other
-    # fenced block is converted
+    # A code fence is three or more backticks or tildes, behind any
+    # indentation and any block quote markers; its block ends at a fence of
+    # the same character that is at least as long and has nothing behind it
     pytest.param(
         '- Punkt\n\n  ```\n  "code"\n  ```\n\n"Text"',
-        f'- Punkt\n\n  ```\n  {de("code")}\n  ```\n\n{de("Text")}',
+        f'- Punkt\n\n  ```\n  "code"\n  ```\n\n{de("Text")}',
         [],
         {},
         id="indented-fence",
     ),
     pytest.param(
         '~~~python\n"code"\n~~~\n\n"Text"',
-        f'~~~python\n{de("code")}\n~~~\n\n{de("Text")}',
+        f'~~~python\n"code"\n~~~\n\n{de("Text")}',
         [],
         {},
         id="tilde-fence",
     ),
     pytest.param(
         '> ```\n> "code"\n> ```\n\n"Text"',
-        f'> ```\n> {de("code")}\n> ```\n\n{de("Text")}',
+        f'> ```\n> "code"\n> ```\n\n{de("Text")}',
         [],
         {},
         id="fence-in-a-block-quote",
     ),
     pytest.param(
         '````\n```\n"code"\n```\n````\n\n"Text"',
-        f'````\n```\n{de("code")}\n```\n````\n\n{de("Text")}',
+        f'````\n```\n"code"\n```\n````\n\n{de("Text")}',
         [],
         {},
         id="shorter-fence-inside-a-longer-one",
     ),
     pytest.param(
         '~~~\n```\n"code"\n~~~\n\n"Text"',
-        '~~~\n```\n"code"\n~~~\n\n"Text"',
+        f'~~~\n```\n"code"\n~~~\n\n{de("Text")}',
         [],
         {},
         id="backtick-fence-inside-a-tilde-fence",
     ),
     pytest.param(
         '```\n"code"\n``` "x"\n"y"\n```\n\n"Text"',
-        f'```\n"code"\n``` "x"\n{de("y")}\n```\n\n"Text"',
+        f'```\n"code"\n``` "x"\n"y"\n```\n\n{de("Text")}',
         [],
         {},
         id="fence-with-text-behind-it-inside-a-block",
     ),
     pytest.param(
         '```"a"``` und "b"\n\n"c"',
-        '```"a"``` und "b"\n\n"c"',
+        f'```"a"``` und {de("b")}\n\n{de("c")}',
         [],
         {},
         id="code-span-of-three-backticks-at-the-line-start",
@@ -1126,6 +1128,60 @@ class TestBlockDetection:
     def test_block_line(self, line, starts_block, single_line):
         assert starts_own_block(line) is starts_block
         assert is_single_line_block(line) is single_line
+
+
+# Each row: a line and the fence it opens (None: the line opens no fenced
+# code block)
+OPENING_FENCE_CASES = [
+    pytest.param("```", "```", id="three-backticks"),
+    pytest.param("```python", "```", id="backticks-with-a-language"),
+    pytest.param("`````", "`````", id="five-backticks"),
+    pytest.param("~~~", "~~~", id="three-tildes"),
+    pytest.param("~~~~ python", "~~~~", id="four-tildes-with-a-language"),
+    pytest.param("~~~ a`b", "~~~", id="tilde-info-string-may-hold-a-backtick"),
+    pytest.param("  ```", "```", id="indented"),
+    pytest.param("\t~~~", "~~~", id="indented-by-a-tab"),
+    pytest.param("> ```", "```", id="in-a-block-quote"),
+    pytest.param(">```", "```", id="in-a-block-quote-without-a-space"),
+    pytest.param("> > ~~~", "~~~", id="in-a-nested-block-quote"),
+    pytest.param("  >  ```", "```", id="in-an-indented-block-quote"),
+    pytest.param("``", None, id="two-backticks"),
+    pytest.param("~~", None, id="two-tildes"),
+    pytest.param("```a``` b", None, id="code-span-of-three-backticks"),
+    pytest.param("``` a`b", None, id="backtick-in-the-info-string"),
+    pytest.param("Text ```", None, id="text-before-the-backticks"),
+    pytest.param("- ```", None, id="list-marker-before-the-backticks"),
+    pytest.param("", None, id="empty-line"),
+]
+
+# Each row: a line, the fence that is open, whether the line closes its block
+CLOSES_FENCE_CASES = [
+    pytest.param("```", "```", True, id="same-fence"),
+    pytest.param("````", "```", True, id="longer-fence"),
+    pytest.param("```", "````", False, id="shorter-fence"),
+    pytest.param("~~~", "~~~", True, id="same-tilde-fence"),
+    pytest.param("~~~~", "~~~", True, id="longer-tilde-fence"),
+    pytest.param("~~~", "```", False, id="tildes-for-a-backtick-block"),
+    pytest.param("```", "~~~", False, id="backticks-for-a-tilde-block"),
+    pytest.param("```  ", "```", True, id="spaces-behind-it"),
+    pytest.param("  ```", "```", True, id="indented"),
+    pytest.param("> ```", "```", True, id="in-a-block-quote"),
+    pytest.param("```python", "```", False, id="info-string-behind-it"),
+    pytest.param('``` "x"', "```", False, id="text-behind-it"),
+    pytest.param("~~~ x", "~~~", False, id="text-behind-tildes"),
+    pytest.param('"code"', "```", False, id="code-line"),
+    pytest.param("", "```", False, id="empty-line"),
+]
+
+
+class TestCodeFences:
+    @pytest.mark.parametrize("line, fence", OPENING_FENCE_CASES)
+    def test_opening_fence(self, line, fence):
+        assert opening_fence(line) == fence
+
+    @pytest.mark.parametrize("line, fence, closes", CLOSES_FENCE_CASES)
+    def test_closes_fence(self, line, fence, closes):
+        assert closes_fence(line, fence) is closes
 
 
 # Each row: the arguments of format_line_range and the label
