@@ -2,6 +2,58 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.16.0] - 2026-12-23
+
+### Added
+- `fix-german-quotes`, `fix-english-quotes`, `fix-french-quotes` and `fix-spanish-quotes` leave
+  a passage as it is when it stands between the comment lines `<!-- quotes: off -->` and
+  `<!-- quotes: on -->`, the two lines included, quotes and French spacing alike. It is meant
+  for text quoted word for word, such as a block quote that holds a line of source code with a
+  string in it, which the commands converted like prose. Each comment stands on a line of its
+  own, with nothing but spaces before and behind it, so not behind the `>` of a block quote;
+  spacing and case inside the comment are free. The switches do not nest: a second `off`
+  changes nothing, and the first `on` switches on. A switch ends the running block like a code
+  fence, and inside a fenced code block it is code. Inside a switched-off passage only a code
+  fence and the line that switches on again are read. A passage that is never switched on
+  again reaches to the end of the file, and the command warns about it with the line of the
+  switch. `--help` shows the two lines, each on a line of its own (#51, #87, #93).
+
+### Changed
+- The four quote commands change nothing inside an HTML comment, in a line, over several lines
+  and over blank lines. Until now a comment was text to them: its quotation marks were
+  converted, `fix-french-quotes` set its no-break space before a colon in it, and an odd
+  straight quotation mark in a comment left the pairs of the paragraph around it unconverted.
+  **From this version on the four commands leave text inside a comment as it is written; what
+  an earlier version converted there is not turned back.** A comment runs from `<!--` to the
+  next `-->`, wherever it opens, so a `<!--` that lacks its `-->` takes the text up to the
+  `-->` of a later comment, without a warning; one that is never closed reaches to the end of
+  the file, and the command warns about it with the line of its `<!--`. A quotation mark in a
+  comment no longer counts when the marks of a paragraph are paired or an odd one is reported.
+  A blank line, a code fence, a heading or a switch line inside an open comment is comment
+  text, and a heading or table row that opens a comment does not end its block with its line:
+  the block runs on behind the end of the comment, as a paragraph does. Code spans, single
+  quotes and attribute values are read as before, also beside a comment: a `<!--` between two
+  single backticks of a line opens no comment, with the backticks paired as they come from
+  the left; for a straight single quote the characters right beside it decide, those of a
+  comment included; and an attribute value (`key="..."`) is protected up to its closing mark,
+  also when it opens inside a comment. The README says where these three meet a comment
+  (#85, #94).
+- The summary of the four quote commands counts its warnings under `Warnings:`, no longer under
+  `Warnings (asymmetric):`: the number now also holds a passage that is never switched on again
+  and a comment that is never closed. As before, a warning goes to standard error and does not
+  change the exit status (#87).
+
+### Known issues
+- The four quote commands, `strip-links`, `convert-images`, `convert-paths-to-absolute` and
+  `replace-md-bullet-points` change the code of a fenced code block whose fence is of a kind
+  they do not know: indented, with tildes, behind `>` or three backticks inside four, depending
+  on the command. This is not new in this version. In the measured case of a block that opens
+  and closes with three backticks in the first column, all of them left the code alone. For
+  the quote commands a line that starts with three backticks without being a fence opens or
+  closes a block all the same, and new with the switch: a line that holds nothing but a
+  switch is read as a switch also inside a block they do not know as code. The table per
+  command is in #89.
+
 ## [0.15.0] - 2026-12-18
 
 ### Added
