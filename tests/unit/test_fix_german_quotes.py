@@ -559,6 +559,59 @@ PROCESS_FILE_CASES = [
         {},
         id="code-span-of-three-backticks-at-the-line-start",
     ),
+    # Today a fence closes its block whatever stands before it, a fence
+    # behind a list marker is no fence while the one that closes it opens a
+    # block, and a block that is never closed takes the rest of the file
+    # without a word
+    pytest.param(
+        '- ```python\n  print("x")\n  ```\n\n"Text"',
+        f'- ```python\n  print({de("x")})\n  ```\n\n"Text"',
+        [],
+        {},
+        id="fence-behind-a-list-marker",
+    ),
+    pytest.param(
+        '1. ~~~\n   "code"\n   ~~~\n\n"Text"',
+        f'1. ~~~\n   {de("code")}\n   ~~~\n\n"Text"',
+        [],
+        {},
+        id="fence-behind-a-numbered-list-marker",
+    ),
+    pytest.param(
+        '```markdown\n> ```\n> "code"\n> ```\n```\n\n"Text"',
+        f'```markdown\n> ```\n> {de("code")}\n> ```\n```\n\n{de("Text")}',
+        [],
+        {},
+        id="block-quote-fence-inside-a-block",
+    ),
+    pytest.param(
+        '```markdown\n    ```\n    "code"\n    ```\n```\n\n"Text"',
+        f'```markdown\n    ```\n    {de("code")}\n    ```\n```\n\n{de("Text")}',
+        [],
+        {},
+        id="fence-indented-by-four-spaces-inside-a-block",
+    ),
+    pytest.param(
+        '> ```\n> "code"\n> > ```\n> "more"\n> ```\n\n"Text"',
+        f'> ```\n> "code"\n> > ```\n> {de("more")}\n> ```\n\n"Text"',
+        [],
+        {},
+        id="deeper-block-quote-fence-inside-a-block",
+    ),
+    pytest.param(
+        '> ```\n> "code"\n\n"Text"',
+        '> ```\n> "code"\n\n"Text"',
+        [],
+        {"warnings": 0},
+        id="code-block-ends-with-its-block-quote",
+    ),
+    pytest.param(
+        '"davor"\n\n```\n"code"',
+        f'{de("davor")}\n\n```\n"code"',
+        [],
+        {"warnings": 0},
+        id="fence-never-closed",
+    ),
     pytest.param(
         '"Hello"\n"World"',
         f"{de('Hello')}\n{de('World')}",
@@ -1165,6 +1218,8 @@ CLOSES_FENCE_CASES = [
     pytest.param("```", "~~~", False, id="backticks-for-a-tilde-block"),
     pytest.param("```  ", "```", True, id="spaces-behind-it"),
     pytest.param("  ```", "```", True, id="indented"),
+    pytest.param("    ```", "```", True, id="indented-by-four-spaces"),
+    pytest.param("> > ```", "```", True, id="in-a-nested-block-quote"),
     pytest.param("> ```", "```", True, id="in-a-block-quote"),
     pytest.param("```python", "```", False, id="info-string-behind-it"),
     pytest.param('``` "x"', "```", False, id="text-behind-it"),
