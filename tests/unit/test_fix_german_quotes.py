@@ -852,6 +852,15 @@ PROCESS_FILE_CASES = [
         {"straight_double": 2, "warnings": 0},
         id="comment-opener-in-inline-code-opens-no-comment",
     ),
+    # Behind the end of a comment a line is read like any other: the code
+    # span there holds a --> and a <!--, and neither closes or opens anything
+    pytest.param(
+        '<!-- a\nb --> `x --> <!--` "c"\n\n"d"',
+        f'<!-- a\nb --> `x --> <!--` {de("c")}\n\n{de("d")}',
+        [],
+        {"straight_double": 2, "warnings": 0},
+        id="inline-code-behind-the-end-of-a-comment",
+    ),
     # Never closed: the rest of the file stays as it is, and a warning names
     # the line of the <!-- that began it
     pytest.param(
