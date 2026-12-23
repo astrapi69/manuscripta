@@ -430,10 +430,6 @@ reader never sees it, and a tool may read it as data. The quotes around a commen
 it were not there, and a `<!--` in inline code opens no comment. A comment that is never closed
 reaches to the end of the file, and the command warns about it.
 
-Code is left as it is as well: an inline code span and a fenced code block, whether its fence is
-backticks or tildes, indented (as inside a list item) or behind the `>` of a block quote. The block
-ends at a fence of the same character that is at least as long.
-
 `manuscripta-apply-edits EDITS.json` applies a reviewed list of replacements, a JSON list of
 `{"file": ..., "old": ..., "new": ...}` objects with an optional `"count"` (default 1); other keys,
 such as a note on the reason, are ignored. Each old text has to stand in its file exactly that often
