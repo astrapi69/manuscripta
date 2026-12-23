@@ -42,17 +42,29 @@ Quotes are paired per block, not per line: a paragraph, a list item, a
 heading or a table row is converted as a whole, so a quotation that a
 hard line wrap split across two lines is still closed correctly. Blank
 lines end a paragraph; YAML frontmatter and fenced code blocks are never
-touched. A code fence is three or more backticks or tildes, also indented
-(as inside a list item) or behind the > of a block quote; its block ends
-at a fence of the same character that is at least as long.
+touched. A code fence is a line that starts with three backticks in its
+first column, and every such line opens or closes a block. A block that
+is fenced another way (indented as inside a list item, with tildes,
+behind the > of a block quote, or with three backticks inside a block of
+four) is not known as code: its quotation marks are converted like text,
+and a switch line in it (below) is read as a switch. A line that starts
+with three backticks without being a fence, such as a code span of three
+backticks at the start of a line, opens or closes a block all the same:
+what stands behind a line that opens is left as it is, up to the next
+such line or the end of the file.
 
 An HTML comment (<!-- ... -->) is left as it is as well, in a line or
 over several lines, blank lines included: a reader never sees it, and a
-tool may read it as data. Inline code comes first, so a <!-- in
-backticks opens no comment. A block does not end inside a comment, and
-the quotes around a comment are paired as if it were not there. A
-comment that is never closed reaches to the end of the file, and the
-command warns about it.
+tool may read it as data. A comment runs from <!-- to the next -->,
+wherever it opens (<!--> and <!---> are whole comments), so a <!-- that
+lacks its --> takes the text up to the --> of a later comment, without a
+warning. Of a code span of single backticks within one line and a
+comment, the one that opens first counts: a <!-- in such a code span
+opens no comment, and a backtick in a comment opens no code span. A
+block does not end inside a comment. Double quotes around a comment are
+paired as if it were not there; for a single quote the characters right
+beside it decide, those of the comment included. A comment that is never
+closed reaches to the end of the file, and the command warns about it.
 
 A passage that has to stay as written, such as a block quote that quotes
 technical text word for word, goes between two comment lines:
@@ -241,13 +253,6 @@ _TAG_ATTRIBUTE_RE = re.compile(r"""[\w:-]+\s*=\s*(?:"[^"]*"|'[^']*')""")
 _HEADING_RE = re.compile(r"^#")
 _LIST_ITEM_RE = re.compile(r"^(?:[-*+]|\d+[.)])\s")
 _TABLE_ROW_RE = re.compile(r"^\|")
-
-# A code fence (CommonMark 0.31.2, section 4.5): three or more backticks or
-# tildes, here behind any indentation and any block quote markers, so that
-# the fence of a block inside a list item or a block quote counts too. The
-# info string of a backtick fence holds no backtick: such a line is inline
-# code, not a fence.
-_FENCE_RE = re.compile(r"^(?:\s*>)*\s*(`{3,}(?!.*`)|~{3,})")
 
 # The comment lines that switch the conversion off and on again (#51). Only
 # a line that is nothing but the comment counts; spacing and case are free.
@@ -959,20 +964,6 @@ def is_single_line_block(line: str) -> bool:
     return bool(_HEADING_RE.match(stripped) or _TABLE_ROW_RE.match(stripped))
 
 
-def opening_fence(line: str) -> str | None:
-    """Return the backticks or tildes of a line that opens a fenced code
-    block, else ``None``."""
-    m = _FENCE_RE.match(line)
-    return m.group(1) if m else None
-
-
-def closes_fence(line: str, fence: str) -> bool:
-    """Whether ``line`` closes the code block that ``fence`` opened: a fence
-    of the same character, at least as long, with nothing behind it."""
-    m = _FENCE_RE.match(line)
-    return bool(m and m.group(1).startswith(fence) and not line[m.end() :].strip())
-
-
 def conversion_switch(line: str) -> str | None:
     """Return "off" or "on" for a line that is nothing but the comment
     ``<!-- quotes: off -->`` or ``<!-- quotes: on -->``, else ``None``."""
@@ -1018,7 +1009,7 @@ def process_file(
     lines = content.split("\n")
     result_lines: list[str] = []
 
-    fence: str | None = None  # the marks of the code fence that is open
+    in_code_block = False
     in_frontmatter = False
     off_since: int | None = None  # file line of the switch that is in force
     comment_since: int | None = None  # file line of the <!-- that is open
@@ -1063,18 +1054,15 @@ def process_file(
                 comment_since = line_num if ends_inside_comment(behind) else None
             continue
 
-        # Fenced code blocks: the fence lines and everything inside stay
-        # untouched, up to the fence that closes the block; an opening
-        # fence also ends the running block
-        if fence is not None:
-            if closes_fence(line, fence):
-                fence = None
+        # Fenced code blocks (```): the fence lines and everything inside
+        # stay untouched; a fence also ends the running block
+        if stripped.startswith("```"):
+            flush_block()
+            in_code_block = not in_code_block
             result_lines.append(line)
             continue
 
-        fence = opening_fence(line)
-        if fence is not None:
-            flush_block()
+        if in_code_block:
             result_lines.append(line)
             continue
 

@@ -425,14 +425,22 @@ nest: a second `off` changes nothing, and the first `on` switches on. Inside a s
 only a code fence and the line that switches on again are read. A passage that is never switched on
 again reaches to the end of the file, and the command warns about it.
 
-Any other HTML comment (`<!-- ... -->`) is left as it is too, in a line or over several lines: a
-reader never sees it, and a tool may read it as data. The quotes around a comment are paired as if
-it were not there, and a `<!--` in inline code opens no comment. A comment that is never closed
-reaches to the end of the file, and the command warns about it.
+Any other HTML comment (`<!-- ... -->`) is left as it is too, in a line or over several lines, blank
+lines included: a reader never sees it, and a tool may read it as data. A comment runs from `<!--`
+to the next `-->`, wherever it opens, so a `<!--` that lacks its `-->` takes the text up to the
+`-->` of a later comment, without a warning. A `<!--` in a code span of single backticks within one
+line opens none. Double quotes around a comment are paired as if it were not there; for a single
+quote the characters right beside it decide, those of the comment included. A comment that is never
+closed reaches to the end of the file, and the command warns about it.
 
-Code is left as it is as well: an inline code span and a fenced code block, whether its fence is
-backticks or tildes, indented (as inside a list item) or behind the `>` of a block quote. The block
-ends at a fence of the same character that is at least as long.
+Fenced code blocks are left as they are when their fence starts with three backticks in the first
+column; every such line opens or closes a block. A block that is fenced another way (indented as
+inside a list item, with `~~~`, behind the `>` of a block quote, or with three backticks inside a
+block of four) is not known as code to the four commands: its quotation marks are converted like
+text, and a switch line in it is read as a switch. A line that starts with three backticks without
+being a fence, such as a code span of three backticks at the start of a line, opens or closes a
+block all the same: what stands behind a line that opens is left as it is, up to the next such line
+or the end of the file.
 
 `manuscripta-apply-edits EDITS.json` applies a reviewed list of replacements, a JSON list of
 `{"file": ..., "old": ..., "new": ...}` objects with an optional `"count"` (default 1); other keys,
