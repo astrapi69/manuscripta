@@ -557,6 +557,17 @@ PROCESS_FILE_CASES = [
         {},
         id="code-span-of-three-backticks-at-the-line-start",
     ),
+    # ... and a switch line inside such a block is read as a switch
+    pytest.param(
+        f'~~~markdown\n{OFF}\n~~~\n\n"Text"',
+        f'~~~markdown\n{OFF}\n~~~\n\n"Text"',
+        [
+            f"Line 2: {OFF} is never switched on again "
+            "- the text below it was left as it is"
+        ],
+        {"warnings": 1},
+        id="switch-inside-a-tilde-fence-is-read",
+    ),
     pytest.param(
         '"Hello"\n"World"',
         f"{de('Hello')}\n{de('World')}",
@@ -942,6 +953,16 @@ PROCESS_FILE_CASES = [
         ["Line 2: <!-- is never closed - the text behind it was left as it is"],
         {"straight_double": 1, "warnings": 1},
         id="comment-opens-behind-the-end-of-another",
+    ),
+    # A <!-- that lacks its --> is closed by the --> of a later comment: the
+    # text between them stays as it is, blank lines included, and nothing
+    # warns, since the comment is closed
+    pytest.param(
+        'Text <!-- offen\n\n"Hallo"\n\n<!-- Notiz -->\n\n"nach"',
+        f'Text <!-- offen\n\n"Hallo"\n\n<!-- Notiz -->\n\n{de("nach")}',
+        [],
+        {"warnings": 0},
+        id="open-comment-runs-to-the-end-of-a-later-one",
     ),
 ]
 
