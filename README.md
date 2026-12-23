@@ -423,6 +423,11 @@ spacing alike. Each comment stands on a line of its own; spacing and case are fr
 the running block, like a code fence, and inside a fenced code block it is code. A passage that is
 never switched on again reaches to the end of the file, and the command warns about it.
 
+Any other HTML comment (`<!-- ... -->`) is left as it is too, in a line or over several lines: a
+reader never sees it, and a tool may read it as data. The quotes around a comment are paired as if
+it were not there, and a `<!--` in inline code opens no comment. A comment that is never closed
+reaches to the end of the file, and the command warns about it.
+
 `manuscripta-apply-edits EDITS.json` applies a reviewed list of replacements, a JSON list of
 `{"file": ..., "old": ..., "new": ...}` objects with an optional `"count"` (default 1); other keys,
 such as a note on the reason, are ignored. Each old text has to stand in its file exactly that often

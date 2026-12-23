@@ -111,8 +111,8 @@ class TestIsInFrontmatter:
 # mask_protected_regions
 # ---------------------------------------------------------------------------
 # Each row: a line (or a block with line breaks) and the text every protected
-# span covers, in order. A protected region never spans a line break, as
-# blocks are multi-line.
+# span covers, in order. Blocks are multi-line: inline code and a bare
+# attribute never span a line break, an HTML comment does.
 PROTECTED_REGION_CASES = [
     pytest.param("Normal text", [], id="no-protected"),
     pytest.param("Text `code here` more", ["`code here`"], id="inline-code"),
@@ -134,6 +134,21 @@ PROTECTED_REGION_CASES = [
         'x `"c"` y\n"z"',
         ['`"c"`'],
         id="inline-code-inside-a-block-is-still-protected",
+    ),
+    pytest.param('a <!-- "b" --> c', ['<!-- "b" -->'], id="html-comment"),
+    pytest.param(
+        '<!-- a\n\n"b" --> c', ['<!-- a\n\n"b" -->'], id="html-comment-spans-lines"
+    ),
+    pytest.param(
+        'x <!-- "y"', ['<!-- "y"'], id="html-comment-never-closed-reaches-the-end"
+    ),
+    # The two shortest comments of CommonMark 0.31.2, section 6.6
+    pytest.param('<!--> "a" -->', ["<!-->"], id="html-comment-shortest"),
+    pytest.param('<!---> "a" -->', ["<!--->"], id="html-comment-second-shortest"),
+    # Whichever opens first
+    pytest.param("`<!--` a -->", ["`<!--`"], id="comment-opener-in-inline-code"),
+    pytest.param(
+        "<!-- a ` b --> c ` d", ["<!-- a ` b -->"], id="backtick-in-html-comment"
     ),
 ]
 
@@ -760,6 +775,108 @@ PROCESS_FILE_CASES = [
         {"warnings": 1, "lines_changed": 1},
         id="switched-off-to-the-end-warns",
     ),
+    # An HTML comment is left as it is: a reader never sees it, and a tool
+    # may read it as data
+    pytest.param(
+        'Satz. <!-- Notiz "roh" -->',
+        'Satz. <!-- Notiz "roh" -->',
+        [],
+        {"straight_double": 0, "lines_changed": 0},
+        id="comment-in-a-line",
+    ),
+    pytest.param(
+        '<!-- tool: {"key": "value"} -->\n\n"Text"',
+        '<!-- tool: {"key": "value"} -->\n\n' + de("Text"),
+        [],
+        {"straight_double": 1, "lines_changed": 1},
+        id="comment-that-a-tool-reads",
+    ),
+    pytest.param(
+        '<!-- erste "Zeile"\nzweite "Zeile" -->',
+        '<!-- erste "Zeile"\nzweite "Zeile" -->',
+        [],
+        {"straight_double": 0, "lines_changed": 0},
+        id="comment-over-two-lines",
+    ),
+    pytest.param(
+        '<!--\n"a"\n\n"b"\n-->\n\n"Text"',
+        f'<!--\n"a"\n\n"b"\n-->\n\n{de("Text")}',
+        [],
+        {"straight_double": 1, "lines_changed": 1},
+        id="comment-over-a-blank-line",
+    ),
+    # A quotation mark inside a comment does not count for the pairs outside
+    # it, and a quotation around a comment is paired as if it were not there
+    pytest.param(
+        'Er sagte "Hallo". <!-- 3" breit -->',
+        f'Er sagte {de("Hallo")}. <!-- 3" breit -->',
+        [],
+        {"straight_double": 1, "warnings": 0},
+        id="quotation-mark-in-a-comment-and-the-pairs-outside",
+    ),
+    pytest.param(
+        '"Hallo <!-- Notiz\nmit "Marke -->\nWelt"',
+        f'{DE_OPEN_DOUBLE}Hallo <!-- Notiz\nmit "Marke -->\nWelt{DE_CLOSE_DOUBLE}',
+        [],
+        {"straight_double": 1, "lines_changed": 2, "warnings": 0},
+        id="quotation-around-a-comment-is-paired",
+    ),
+    # A code fence and a switch inside a comment are comment text, and a
+    # heading that opens a comment does not end its block
+    pytest.param(
+        '<!--\n```\n"x"\n```\n"y" -->',
+        '<!--\n```\n"x"\n```\n"y" -->',
+        [],
+        {"straight_double": 0, "lines_changed": 0},
+        id="code-fence-inside-a-comment",
+    ),
+    pytest.param(
+        f'<!--\n{OFF}\n"a"',
+        f'<!--\n{OFF}\n{de("a")}',
+        [],
+        {"straight_double": 1, "warnings": 0},
+        id="switch-inside-a-comment",
+    ),
+    pytest.param(
+        '# Titel <!-- a\n"b" -->\n\n"Text"',
+        f'# Titel <!-- a\n"b" -->\n\n{de("Text")}',
+        [],
+        {"straight_double": 1, "lines_changed": 1},
+        id="comment-that-opens-in-a-heading",
+    ),
+    # A <!-- in inline code opens no comment
+    pytest.param(
+        'Der Anfang `<!--` und "Text"\n\n"mehr"',
+        f'Der Anfang `<!--` und {de("Text")}\n\n{de("mehr")}',
+        [],
+        {"straight_double": 2, "warnings": 0},
+        id="comment-opener-in-inline-code-opens-no-comment",
+    ),
+    # Behind the end of a comment a line is read like any other: the code
+    # span there holds a --> and a <!--, and neither closes or opens anything
+    pytest.param(
+        '<!-- a\nb --> `x --> <!--` "c"\n\n"d"',
+        f'<!-- a\nb --> `x --> <!--` {de("c")}\n\n{de("d")}',
+        [],
+        {"straight_double": 2, "warnings": 0},
+        id="inline-code-behind-the-end-of-a-comment",
+    ),
+    # Never closed: the rest of the file stays as it is, and a warning names
+    # the line of the <!-- that began it
+    pytest.param(
+        '"vor"\n\nText <!-- offen\n\n# "Titel"\n\n```\n"Code"\n```\n"Rest"',
+        f'{de("vor")}\n\nText <!-- offen\n\n# "Titel"\n\n```\n"Code"\n```\n"Rest"',
+        ["Line 3: <!-- is never closed - the text behind it was left as it is"],
+        {"straight_double": 1, "warnings": 1, "lines_changed": 1},
+        id="comment-never-closed-warns",
+    ),
+    pytest.param(
+        '<!-- a\nb --> "c" <!-- d\n"e"',
+        f'<!-- a\nb --> {de("c")} <!-- d\n"e"',
+        ["Line 2: <!-- is never closed - the text behind it was left as it is"],
+        {"straight_double": 1, "warnings": 1},
+        id="comment-opens-behind-the-end-of-another",
+    ),
 ]
 
 
@@ -790,6 +907,15 @@ class TestProcessFile:
         stats = make_stats()
         warnings: list[str] = []
         process_file(f'"auf\n{OFF}\n"roh"', stats, warnings)
+        assert len(warnings) == 2
+        assert stats["warnings"] == 2
+
+    def test_an_open_comment_is_counted_with_the_other_warnings(self):
+        """The warning for a comment that is never closed adds to the count,
+        it does not replace it."""
+        stats = make_stats()
+        warnings: list[str] = []
+        process_file('"auf\n\nText <!-- offen', stats, warnings)
         assert len(warnings) == 2
         assert stats["warnings"] == 2
 
