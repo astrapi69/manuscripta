@@ -426,13 +426,19 @@ only a code fence and the line that switches on again are read. A passage that i
 again reaches to the end of the file, and the command warns about it.
 
 Any other HTML comment (`<!-- ... -->`) is left as it is too, in a line or over several lines: a
-reader never sees it, and a tool may read it as data. The quotes around a comment are paired as if
-it were not there, and a `<!--` in inline code opens no comment. A comment that is never closed
-reaches to the end of the file, and the command warns about it.
+reader never sees it, and a tool may read it as data. A comment is everything from `<!--` to the
+next `-->`, wherever it opens; a `<!--` in a code span within one line opens none. The quotes
+around a comment are paired as if it were not there; only a straight single quote directly behind
+`-->` is not taken for an opening one. A comment that is never closed reaches to the end of the
+file, and the command warns about it.
 
 Code is left as it is as well: an inline code span and a fenced code block, whether its fence is
-backticks or tildes, indented (as inside a list item) or behind the `>` of a block quote. The block
-ends at a fence of the same character that is at least as long.
+backticks or tildes, indented (as inside a list item), directly behind a list marker or behind the
+`>` of a block quote. The block ends at a fence of the same character that is at least as long,
+stands in the same block quote and is indented by at most three spaces more than the opening one,
+so the fences that a Markdown example shows inside a longer or less indented block are code. A
+block inside a block quote ends with the quote at the latest. A block that is never closed reaches
+to the end of the file, and the command warns about it.
 
 `manuscripta-apply-edits EDITS.json` applies a reviewed list of replacements, a JSON list of
 `{"file": ..., "old": ..., "new": ...}` objects with an optional `"count"` (default 1); other keys,
