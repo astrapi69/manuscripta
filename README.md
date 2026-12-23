@@ -420,8 +420,10 @@ word, goes between two comment lines, which do not show in the book:
 
 All four commands leave the two lines and everything between them as they are, quotes and French
 spacing alike. Each comment stands on a line of its own; spacing and case are free. A switch ends
-the running block, like a code fence, and inside a fenced code block it is code. A passage that is
-never switched on again reaches to the end of the file, and the command warns about it.
+the running block, like a code fence, and inside a fenced code block it is code. The switches do not
+nest: a second `off` changes nothing, and the first `on` switches on. Inside a switched-off passage
+only a code fence and the line that switches on again are read. A passage that is never switched on
+again reaches to the end of the file, and the command warns about it.
 
 Any other HTML comment (`<!-- ... -->`) is left as it is too, in a line or over several lines: a
 reader never sees it, and a tool may read it as data. The quotes around a comment are paired as if

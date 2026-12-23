@@ -62,8 +62,12 @@ technical text word for word, goes between two comment lines:
 The two lines and everything between them are left as they are, by all
 four commands. Each comment stands on a line of its own; spacing and
 case are free. A switch ends the running block, like a code fence, and
-inside a fenced code block it is code. A passage that is never switched
-on again reaches to the end of the file, and the command warns about it.
+inside a fenced code block it is code. The switches do not nest: a second
+"off" changes nothing, and the first "on" switches on. Inside a
+switched-off passage only a code fence and the line that switches on
+again are read; a comment that opens there opens nothing. A passage that
+is never switched on again reaches to the end of the file, and the
+command warns about it.
 
 A changed file gets a <file>.bak copy next to it unless Git tracks the
 file, where the copy is redundant (the history has the old text).
@@ -240,7 +244,7 @@ _TABLE_ROW_RE = re.compile(r"^\|")
 # a line that is nothing but the comment counts; spacing and case are free.
 SWITCH_OFF = "<!-- quotes: off -->"
 SWITCH_ON = "<!-- quotes: on -->"
-_SWITCH_RE = re.compile(r"^\s*<!--\s*quotes:\s*(off|on)\s*-->\s*$", re.IGNORECASE)
+_SWITCH_RE = re.compile(r"^\s*<!--\s*quotes\s*:\s*(off|on)\s*-->\s*$", re.IGNORECASE)
 
 # An inline code span or an HTML comment, whichever opens first: a <!-- in
 # backticks is code, a backtick in a comment is comment. A comment is <!-->,
@@ -980,8 +984,13 @@ def process_file(
     An HTML comment stays as it is (see ``mask_protected_regions``). While
     one is open, every line belongs to the running block, whatever it looks
     like: a blank line, a code fence or a switch inside a comment is
-    comment text, and no block ends there. A comment that is never closed
-    reaches to the end of the file and gets a warning.
+    comment text, and no block ends there. That holds for a heading or
+    table row too: one that opens a comment does not end its block with its
+    line, the block runs on like a paragraph's. A comment that is never
+    closed reaches to the end of the file and gets a warning.
+
+    Inside a switched-off passage only a code fence and the line that
+    switches on again are read; a comment that opens there opens nothing.
     """
     lines = content.split("\n")
     result_lines: list[str] = []
@@ -1193,7 +1202,7 @@ def print_stats(stats: dict, style: QuoteStyle = GERMAN):
             ("Period after »:", f"{stats['period_after_guillemet']} correction(s)")
         )
     rows.append(("Lines changed:", stats["lines_changed"]))
-    rows.append(("Warnings (asymmetric):", stats["warnings"]))
+    rows.append(("Warnings:", stats["warnings"]))
     rows.append(("Total replacements:", count_replacements(stats)))
 
     for label, value in rows:
