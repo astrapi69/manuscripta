@@ -505,6 +505,58 @@ PROCESS_FILE_CASES = [
         {},
         id="fenced-code-with-language",
     ),
+    # Today a fence is a line that starts with three backticks in its first
+    # column, and every such line opens or closes: the code of any other
+    # fenced block is converted
+    pytest.param(
+        '- Punkt\n\n  ```\n  "code"\n  ```\n\n"Text"',
+        f'- Punkt\n\n  ```\n  {de("code")}\n  ```\n\n{de("Text")}',
+        [],
+        {},
+        id="indented-fence",
+    ),
+    pytest.param(
+        '~~~python\n"code"\n~~~\n\n"Text"',
+        f'~~~python\n{de("code")}\n~~~\n\n{de("Text")}',
+        [],
+        {},
+        id="tilde-fence",
+    ),
+    pytest.param(
+        '> ```\n> "code"\n> ```\n\n"Text"',
+        f'> ```\n> {de("code")}\n> ```\n\n{de("Text")}',
+        [],
+        {},
+        id="fence-in-a-block-quote",
+    ),
+    pytest.param(
+        '````\n```\n"code"\n```\n````\n\n"Text"',
+        f'````\n```\n{de("code")}\n```\n````\n\n{de("Text")}',
+        [],
+        {},
+        id="shorter-fence-inside-a-longer-one",
+    ),
+    pytest.param(
+        '~~~\n```\n"code"\n~~~\n\n"Text"',
+        '~~~\n```\n"code"\n~~~\n\n"Text"',
+        [],
+        {},
+        id="backtick-fence-inside-a-tilde-fence",
+    ),
+    pytest.param(
+        '```\n"code"\n``` "x"\n"y"\n```\n\n"Text"',
+        f'```\n"code"\n``` "x"\n{de("y")}\n```\n\n"Text"',
+        [],
+        {},
+        id="fence-with-text-behind-it-inside-a-block",
+    ),
+    pytest.param(
+        '```"a"``` und "b"\n\n"c"',
+        '```"a"``` und "b"\n\n"c"',
+        [],
+        {},
+        id="code-span-of-three-backticks-at-the-line-start",
+    ),
     pytest.param(
         '"Hello"\n"World"',
         f"{de('Hello')}\n{de('World')}",
